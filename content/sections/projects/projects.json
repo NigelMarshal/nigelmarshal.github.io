@@ -334,34 +334,6 @@
     },
     {
       "visible": true,
-      "category": "Web Applications",
-      "title": "Facial Recognition Interface",
-      "description": "Incorporated Clarifai API into a SPA to detect faces in uploaded images. Users can register and track their photo scan count. Backed by a robust server infrastructure using Node.js, Express.js, and PostgressSQL.",
-      "tags": [
-        "React",
-        "Clarifai",
-        "NodeJS",
-        "ExpressJS",
-        "bcrypt",
-        "PostgressSQL"
-      ],
-      "image": {
-        "src": "../../images/face-recog.jpg",
-        "alt": "Face Recognition App"
-      },
-      "links": [
-        {
-          "type": "github",
-          "url": "https://github.com/NigelMarshal/face-recognition"
-        },
-        {
-          "type": "external",
-          "url": "https://face-recognition-nm.herokuapp.com/"
-        }
-      ]
-    },
-    {
-      "visible": true,
       "category": "Image Galleries",
       "title": "Elegant Image Gallery",
       "description": "Merged React's efficiency with Tailwind's styling to build a stunning image gallery. Users can search and view images sourced from the Pixabay API.",
