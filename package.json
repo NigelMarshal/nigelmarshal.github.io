@@ -3,7 +3,6 @@
   "version": "4.0.0",
   "description": "A modern revamp of my portfolio, built with Gatsby",
   "scripts": {
-    "postinstall": "npx patch-package",
     "clean": "gatsby clean",
     "deploy": "gatsby clean && gatsby build --prefix-paths && gh-pages -d public",
     "dev": "gatsby develop",
@@ -18,7 +17,6 @@
     "gatsby-plugin-google-gtag": "^5.16.1",
     "gatsby-plugin-remove-serviceworker": "^1.0.0",
     "gatsby-theme-portfolio-minimal": "4.6.5",
-    "patch-package": "^6.5.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
