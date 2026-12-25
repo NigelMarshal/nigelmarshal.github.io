@@ -1,7 +1,15 @@
 name: publish
 
-# Only when I start it.
-on: workflow_dispatch
+# On every merge, and when I start it.
+on:
+  push:
+    branches: [source]
+  workflow_dispatch:
+
+# One at a time, so that an older build never lands on a newer one. A build that runs is not cut off.
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   build:
