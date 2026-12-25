@@ -47,7 +47,7 @@ way.onclick=async e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey)return;
   e.preventDefault();if(waiting)return;waiting=true;
   const mine=++run,news=$('news'),text='Getting my CV.';let d,late;
-  const slow=setTimeout(()=>{way.classList.add('waiting');news.textContent=text;window.track?.('cv_slow')},500); // only when it takes a while
+  const slow=setTimeout(()=>{way.classList.add('waiting');news.textContent=text;late||window.track?.('cv_slow')},500); // only when it takes a while
   const ready=()=>{clearTimeout(slow);clearTimeout(late);waiting=false;way.classList.remove('waiting');if(news.textContent===text)news.textContent=''};
   try{d=await Promise.race([need(),new Promise((_,no)=>setTimeout(()=>no(Error('no answer in 5 s')),5000))])}
   catch(e){window.track?.('cv_failed',{message:e.message});addEventListener('pagehide',ready,{once:true});late=setTimeout(ready,5000);location.href=base+'cv.pdf';return} // it failed, or no answer after 5 s: the PDF. The sign stays until it is there, 5 s at most: a phone may download it and stay here

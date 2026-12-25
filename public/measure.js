@@ -15,7 +15,7 @@ const clock=(name,isOpen,more)=>{
     else pause();
   });
   addEventListener('pagehide',end);
-  return ()=>{if(open===isOpen())return;open=!open;if(!open)return end();sum=0;began=start=performance.now();done=false}; // a yes that came later does not count this time: on the back the answer can change
+  return ()=>{if(open===isOpen())return;open=!open;if(!open)return end();sum=0;began=performance.now();start=document.hidden?null:began;done=false}; // a yes that came later does not count this time: on the back the answer can change
 };
 // How far the CV was read, in percent: the lowest part that was in view. While the page is made and glides to its top nobody reads, so only a way down after that adds to the first screen.
 let deepest=0,last;
@@ -25,8 +25,9 @@ const cvClock=clock('cv_close',()=>cv.open,()=>({read_percent:deepest})),backClo
 let read=false;
 new MutationObserver(()=>{
   cvClock();backClock(); // first: when the CV closes, this sends how far it was read
-  const now=cv.open&&reading();if(now!==read){read=now;deepest=0;last=undefined;if(read)reach(0)}
+  const now=cv.open&&reading();if(now!==read){read=now;deepest=0;last=room.scrollTop;if(read)reach(0)}
 }).observe(cv,{attributeFilter:['open','class']});
+new ResizeObserver(()=>read&&reach(0)).observe(room); // the room still grows when reading begins
 new MutationObserver(backClock).observe(card,{attributeFilter:['class']});
 
 /* page_error: our own files only, each error once, at most three. */

@@ -35,7 +35,7 @@ const wipe=()=>{
 };
 const stop=()=>{window['ga-disable-'+ID]=true;window.measureFrom?.(Infinity);wipe()};
 const begin=()=>{start();window.measureFrom?.(performance.now());load()}; // a yes in this visit: measure.js counts from now on
-window.track=(name,fields={})=>{if(real&&answer?.yes)gtag('event',name,fields)}; // before a yes: not kept, so it cannot be sent later
+window.track=(name,fields={})=>{if(!real||!answer?.yes)return;gtag('event',name,fields);load()}; // before a yes: not kept, so it cannot be sent later. The script is asked for at once: the page may be left soon
 
 if(answer?.yes){ // said yes on an earlier visit: after the page is there, when the browser has a moment
   start();window.measureFrom?.(0);const soon=()=>window.requestIdleCallback?requestIdleCallback(load,{timeout:3000}):setTimeout(load,800);
@@ -55,7 +55,7 @@ box.innerHTML=`<div class="paper" id="ask-paper">
   <div class="answers"><button type="button" data-yes="1" aria-pressed="false">yes</button><button type="button" data-yes="" aria-pressed="false">no</button></div>
   <button class="plain" id="ask-more" type="button" aria-expanded="false" aria-controls="ask-all">what exactly?</button>
   <div class="all" id="ask-all" hidden>
-    <p><b>Yes:</b> Google Analytics puts cookies in your browser, for six months. I see the page you came from, your kind of browser and device, roughly where you are and what you press: this yes, email, website, GitHub, LinkedIn, the CV and the links in it, the card, the owl, the cat. Also how long the CV and the back of the card are open, how far you read the CV, if it is slow or fails, how fast the page is and errors on it. Google keeps that for 14 months.</p>
+    <p><b>Yes:</b> Google Analytics puts cookies in your browser, for six months. I see the page you came from, your kind of browser and device, roughly where you are and what you press: this yes, email, website, GitHub, LinkedIn, the CV and the links in it, the card, the owl, the cat. Also how long the CV and the back of the card are open, how far you watch and read the CV, if it is slow or fails, how fast the page is and errors on it. Google keeps that for 14 months.</p>
     <p><b>No:</b> nothing of Google is loaded.</p>
     <p>Your browser keeps the answer for six months, then I ask again. To change it: “cookies” on the back of the card.</p>
   </div>

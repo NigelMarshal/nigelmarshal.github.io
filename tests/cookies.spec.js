@@ -126,6 +126,9 @@ test('yes to an older text: asked again, nothing counted until then', async ({ c
   await page.getByRole('button', { name: 'cookies', exact: true }).click();
   await page.getByRole('button', { name: 'yes', exact: true }).click();
   await expect.poll(() => events('cookies_yes')).toEqual([{ event: 'cookies_yes', from: 'back' }]);
+  await page.getByRole('link', { name: 'turn back' }).click();
+  await page.waitForTimeout(500);
+  expect(names(), 'the back was in view before the yes: its time is not sent').toEqual(['page_view', 'cookies_yes']);
   await page.reload();
   await expect.poll(names, 'the new yes holds').toEqual(['page_view', 'cookies_yes', 'page_view']);
 });
@@ -206,7 +209,8 @@ test('how far the CV was read', async ({ context }) => {
     if (scroll) {
       await page.locator('#room').hover();
       await page.mouse.wheel(0, 5000);
-      await page.waitForTimeout(500);
+      await expect.poll(() => page.locator('#room').evaluate(room => room.scrollHeight - room.clientHeight - room.scrollTop)).toBeLessThan(1);
+      await page.waitForTimeout(100); // the page hears of the scroll a moment later
     }
     await page.keyboard.press('Escape');
     await expect(cv).toBeHidden();
@@ -224,6 +228,34 @@ test('how far the CV was read', async ({ context }) => {
   await page.keyboard.press('Escape');
   await expect.poll(() => events('cv_close').at(-1).read_percent, 'closed while it was made').toBe('0');
 });
+
+for (const reducedMotion of ['no-preference', 'reduce'])
+  test(`how far the CV was read on a phone, motion: ${reducedMotion}`, async ({ context }) => {
+    await saidYesBefore(context);
+    const page = await open(context);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.emulateMedia({ reducedMotion });
+    const close = async count => {
+      await page.keyboard.press('Escape');
+      await expect.poll(() => events('cv_close')).toHaveLength(count);
+      return Number(events('cv_close').at(-1).read_percent);
+    };
+    const see = async () => {
+      await page.getByRole('link', { name: 'Watch my CV build' }).click();
+      if (reducedMotion !== 'reduce') await page.getByRole('button', { name: 'Skip' }).click();
+      await expect(page.locator('#cv')).toHaveClass(/read/);
+      await page.waitForTimeout(1000); // the room has its full height
+      return page.locator('#room').evaluate(room => Math.round((room.clientHeight / room.scrollHeight) * 100));
+    };
+    const firstScreen = await see();
+    expect(firstScreen).toBeLessThan(100);
+    expect(await close(1), 'not scrolled').toBe(firstScreen);
+
+    await see();
+    await page.locator('#room').evaluate(room => (room.scrollTop = room.scrollHeight)); // one jump, as the End key makes
+    await page.waitForTimeout(100);
+    expect(await close(2), 'one jump to the end').toBe(100);
+  });
 
 test('how long the back of the card was in view', async ({ context }) => {
   await saidYesBefore(context);
@@ -252,10 +284,25 @@ test('the CV is slow, does not answer or does not load', async ({ context }) => 
   expect(events('cv_failed')).toEqual([{ event: 'cv_failed', message: 'no answer in 5 s' }]);
 
   await context.route(CV + 'cv-data.js', route => route.abort());
+  await context.route(CV + 'cv.pdf', route => setTimeout(() => route.fallback().catch(() => {}), 1500)); // the page stays a while after the failure
+  const slow = events('cv_slow').length;
   page = await open(context);
+  await expect.poll(() => names().at(-1), 'the script of Google is there').toBe('page_view');
   await page.getByRole('link', { name: 'Watch my CV build' }).click();
   await expect(page).toHaveURL(CV + 'cv.pdf');
   expect(events('cv_failed').at(-1)).toEqual({ event: 'cv_failed', message: 'cv-data.js did not load' });
+  expect(events('cv_slow'), 'it failed fast, it was not slow').toHaveLength(slow);
+});
+
+test('the CV fails while the page itself still loads: counted all the same', async ({ context }) => {
+  await saidYesBefore(context);
+  await context.route('**/img/photo.webp', () => {}); // never answers, so the page is never done
+  await context.route(CV + 'cv-data.js', () => {});
+  const page = await context.newPage();
+  await page.goto(HOME, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await expect(page).toHaveURL(CV + 'cv.pdf', { timeout: 9000 });
+  expect(names()).toEqual(['page_view', 'cv_slow', 'cv_failed']);
 });
 
 test('a link in the text of the CV', async ({ context }) => {
