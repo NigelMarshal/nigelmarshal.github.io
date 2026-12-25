@@ -10,7 +10,7 @@ const peek=()=>($('hold').offsetTop-$('slip').offsetTop)/page.offsetHeight; // t
 let data,skip,playing=false,run=0; // run: closing the CV, or opening it again, ends the one before. playing: the replay is under way, not skipped
 const need=()=>data??=new Promise((ok,no)=>{
   const s=document.createElement('script');s.src=base+'cv-data.js';s.onerror=()=>{data=null;no(Error('cv-data.js'))};
-  s.onload=()=>{$('page-img').src=base+'cv.svg';$('page-img').decode().then(()=>{$('words').insertAdjacentHTML('beforeend',cvData.text);ok(cvData)},()=>{data=null;$('page-img').removeAttribute('src');no(Error('cv.svg'))})}; // the text last: when the picture fails, all of this runs again. Safari asks for the same picture again only when src was gone
+  s.onload=()=>{$('page-img').src=base+'cv.svg';$('page-img').decode().then(()=>{const {source,map,text}=cvData;if(!(source&&map&&text))throw 0;$('words').insertAdjacentHTML('beforeend',text);ok(cvData)}).catch(()=>{data=null;$('page-img').removeAttribute('src');no(Error('the CV is not whole'))})}; // the text last: when the picture or a part of the data fails, all of this runs again. Safari asks for the same picture again only when src was gone
   document.head.append(s)});
 const way=$('open-cv');way.onpointerenter=way.onfocus=()=>need().catch(()=>{});
 

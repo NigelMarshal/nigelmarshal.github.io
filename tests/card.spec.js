@@ -169,6 +169,38 @@ test('a finger turns the card sideways, up and down is for the page', async ({ p
   expect(await isTurned(page)).toBe(true);
 });
 
+test('a push with a finger does not swallow the next press of Enter', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openCard(page);
+  await swipe(page, -200, 0);
+  await back(page).focus();
+  await page.keyboard.press('Enter');
+  await settle(page);
+  expect(await isTurned(page)).toBe(false);
+});
+
+test('"turn over" pressed before the scripts are there: the card stays turned, and turns back', async ({ page, context }) => {
+  let send;
+  const sent = new Promise(done => (send = done));
+  // The first script. The others wait for it.
+  await context.route('**/measure.js', async route => {
+    await sent;
+    await route.fallback();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  await front(page).click();
+  await expect(back(page)).toBeVisible();
+  send();
+  await page.waitForLoadState();
+  await settle(page);
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('.bio')).toHaveText('I make frontend things by aggressively typing on my keyboard.', { timeout: 10_000 });
+  await back(page).click();
+  await settle(page);
+  await expect(back(page)).toBeHidden();
+  await expect(page.locator('.role')).toBeVisible();
+});
+
 test('the CV opens, ends and closes', async ({ page }) => {
   await openCard(page);
   await page.getByRole('link', { name: 'Watch my CV build' }).click();
@@ -187,6 +219,16 @@ test('the CV does not answer: after five seconds the PDF opens', async ({ page, 
   await openCard(page);
   await page.getByRole('link', { name: 'Watch my CV build' }).click();
   await expect(page).toHaveURL(CV + 'cv.pdf', { timeout: 9000 });
+});
+
+test('the CV comes half: the PDF opens without the five seconds', async ({ page, context }) => {
+  for (const half of ['window.cvData = { source: "', 'window.cvData = { text: "<h3>Skills</h3>" }']) {
+    await context.route(CV + 'cv-data.js', route => route.fulfill({ contentType: 'text/javascript', body: half }));
+    await openCard(page);
+    await page.getByRole('link', { name: 'Watch my CV build' }).click();
+    await expect(page, half).toHaveURL(CV + 'cv.pdf', { timeout: 3000 });
+  }
+  errors = []; // the first half is no JavaScript
 });
 
 test('the picture of the CV fails once: after that the text is there once', async ({ page, context }) => {

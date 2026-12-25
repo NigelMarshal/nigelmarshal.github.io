@@ -133,6 +133,21 @@ test('from yes back to no: the cookies are gone and nothing more is sent', async
   expect(await googleCookies(context)).toEqual([]);
 });
 
+test('a page that the back button brings back takes the answer of now', async ({ context }) => {
+  const page = await open(context);
+  await answer(page, 'yes');
+  await expect.poll(names).toEqual(['page_view']);
+  // The browser of a test keeps no page whole, so the page is told that it was put away and is back.
+  await page.evaluate(() => {
+    localStorage.setItem('cookies-answer', JSON.stringify({ yes: false, at: Date.now() }));
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await page.getByRole('button', { name: 'email' }).click();
+  await page.waitForTimeout(1000);
+  expect(names()).toEqual(['page_view']);
+  expect(await googleCookies(context)).toEqual([]);
+});
+
 test('Google blocked: everything on the card works', async ({ context }) => {
   google.blocked = true;
   const page = await open(context);

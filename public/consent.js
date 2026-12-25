@@ -40,7 +40,9 @@ if(answer?.yes){ // said yes on an earlier visit: after the page is there, when 
   start();window.measureFrom?.(0);const soon=()=>window.requestIdleCallback?requestIdleCallback(load,{timeout:3000}):setTimeout(load,800);
   document.readyState==='complete'?soon():addEventListener('load',soon);
 }else stop(); // also clears what the old site or an answer that ran out left behind
-addEventListener('storage',e=>{if(e.key!==KEY&&e.key!==null)return;answer=read();answer?.yes?begin():stop()}); // answered in another tab
+const readAgain=()=>{answer=read();answer?.yes?begin():stop()};
+addEventListener('storage',e=>{if(e.key===KEY||e.key===null)readAgain()}); // answered in another tab
+addEventListener('pageshow',e=>{if(e.persisted)readAgain()}); // the back button brought this page back as it was: a page that is put away hears nothing of an answer given meanwhile
 
 /* The question. A cookie sticker lies on the front of the card, on the line of "turn over"; pressed, it unfolds a slip of paper under the card. The back has a link to the same paper. */
 const COOKIE='<svg viewBox="0 0 100 100" aria-hidden="true"><path class="edge" d="M66 15.600A38 38 0 1 0 87.900 46.700A9.500 9.500 0 0 1 73.500 42A9.500 9.500 0 0 1 62.500 30.500A9.500 9.500 0 0 1 66 15.600Z"/><path class="dough" d="M66 15.600A38 38 0 1 0 87.900 46.700A9.500 9.500 0 0 1 73.500 42A9.500 9.500 0 0 1 62.500 30.500A9.500 9.500 0 0 1 66 15.600Z"/><path class="lit" d="M22 47C23 35 31 25 43 21.500"/><path class="chip" d="M41 31c4-2 8 0 8 4s-4 6-8 4-4-6 0-8ZM29 51c3-3 8-2 9 2s-3 7-7 6-5-5-2-8ZM56 48c4-2 9 1 8 5s-6 6-9 3-3-6 1-8ZM45 67c3-3 8-1 8 3s-5 6-8 4-3-5 0-7ZM68 64c3-2 7 0 7 3s-4 5-7 4-3-5 0-7Z"/></svg>';

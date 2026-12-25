@@ -11,7 +11,6 @@ addEventListener('pointerdown',e=>{mouse(true);if(e.pointerType!=='mouse')point(
 document.documentElement.addEventListener('pointerleave',()=>typed&&!document.documentElement.matches('.mouse')||point());
 addEventListener('focusin',e=>typed&&!document.documentElement.matches('.mouse')&&point(e.target.closest('.tag .word')));
 addEventListener('keydown',e=>{if(!e.metaKey&&!e.ctrlKey&&(!e.altKey||e.key==='Tab')&&e.key!=='Escape'&&!/^(Meta|Control|Alt|Shift)$/.test(e.key)){typed=true;mouse(false)}},true); // Option+Tab is how Safari on a Mac reaches links
-if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 
 // Turning the card. The angle keeps adding up, so the card turns the way the finger pushed it.
 let angle=0,opener=$('turn'),typing;
@@ -68,7 +67,8 @@ const drop=e=>{
 };
 card.addEventListener('pointerup',drop);card.addEventListener('pointercancel',drop);
 hold.addEventListener('pointerleave',()=>from||show(angle));
-card.addEventListener('click',e=>{if(dragged){e.preventDefault();e.stopPropagation();dragged=false}},true);
+card.addEventListener('click',e=>{if(dragged){e.preventDefault();e.stopPropagation();dragged=false}},true); // the end of a push is no click
+card.addEventListener('keydown',()=>dragged=false,true); // after a finger no click comes: else the next Enter was taken for it
 
 // The words. Pointing at one shows a picture of where it goes (strip.js folds the line); a click opens its address, and that stays until another word, a second click on "email" or Escape.
 const sign=$('sign');
@@ -163,6 +163,10 @@ const typeOut=()=>lines.forEach(t=>t.start()),clearLines=()=>lines.forEach(t=>t.
 typist.hidden=false;typist.disabled=still.matches;typist.onclick=()=>{window.track?.('cat_click',{from:'back'});clearLines();typeOut()};
 $('back').querySelectorAll('.links a').forEach(a=>{for(const n of['click','auxclick'])a.addEventListener(n,e=>{if(e.button>1)return;const network=a.dataset.network;network?window.track?.('profile_click',{network,from:'back'}):n==='click'&&window.track?.('email_write',{from:'back'})})});
 
+if(location.hash){ // "turn over" was pressed before this file came: the card stays turned, now by its class. The address loses its #part first by going to "#": else Firefox keeps the back as the target, and hides the front for good
+  if($('back').matches(':target')){turn(1,'',false);card.style.transform=`rotateY(${angle}deg)`}
+  location.replace('#');history.replaceState(null,'',location.pathname+location.search);
+}
 setTimeout(sweep,1100); // once, when it has landed
 if(!performance.getEntriesByName('first-contentful-paint').length)Strip.unfold(1500); // the name alone, then ".com"; not when the page was seen before this file came
 })();
