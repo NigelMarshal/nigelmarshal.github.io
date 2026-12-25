@@ -95,9 +95,9 @@ const paint=(order,shown,x,middle,m)=>{
   const drawn=new Set;
   for(const k of order){const P=pieces[k],mine=list.filter(q=>q[0]===k),flat=mine.length===P.panels.length&&mine.every(q=>Math.abs(1-q[2])<.0015);
     put(P.flat,'visibility',flat?'visible':'hidden');
-    if(flat){const dx=mine[0][3]-P.base,dy=mine[0][4]-start;put(P.flat,'transform',Math.abs(dx)<.0002&&Math.abs(dy)<.001?'none':Math.abs(dy)>=.001?deep(dx,dy,0,vanish(k,P)-P.base,0):`translate(${em(dx)},0)`);for(const q of P.panels)put(q.el,'visibility','hidden');continue}
+    if(flat){const dx=mine[0][3]-P.base,dy=mine[0][4]-start;put(P.flat,'transform',Math.abs(dx)<.0002&&Math.abs(dy)<.001?'none':Math.abs(dy)>=.001?deep(dx,dy,0,vanish(k)-P.base,0):`translate(${em(dx)},0)`);for(const q of P.panels)put(q.el,'visibility','hidden');continue}
     for(const [,i,p,xa,ya,xb,yb,up] of mine){const q=P.panels[i],turn=Math.atan2(yb-ya,xb-xa),s=Math.abs(Math.sin(turn));drawn.add(q);
-      put(q.el,'visibility','visible');put(q.el,'transform',deep(xa-P.base,ya-start,-turn,vanish(k,P)-P.base,.175));put(q.el,'opacity',Math.min(1,p*7).toFixed(3));
+      put(q.el,'visibility','visible');put(q.el,'transform',deep(xa-P.base,ya-start,-turn,vanish(k)-P.base,.175));put(q.el,'opacity',Math.min(1,p*7).toFixed(3));
       put(q.back,'background',up>0?'#021a10':'#a4dcbc');put(q.back,'opacity',(s*(up>0?.62:.34)).toFixed(3));put(q.over,'opacity',(up>0?s*.5:s*.12).toFixed(3));
     }
     for(const q of P.panels)if(!drawn.has(q))put(q.el,'visibility','hidden');
@@ -129,21 +129,21 @@ return {start,goal,step,draw,
 })();
 
 /* ---------- Running it ---------- */
-const S=Fold;let last=0,running=false;
+let last=0,running=false;
 const frame=t=>{
   const dt=Math.min(.05,Math.max(.001,(t-last)/1000));last=t;
-  const more=S.step(dt);S.draw();
+  const more=Fold.step(dt);Fold.draw();
   running=more;if(more)requestAnimationFrame(frame);
 };
 const run=()=>{if(!running){running=true;requestAnimationFrame(t=>{last=t-16;frame(t)})}};
-const jump=()=>{S.jump();S.draw()};
+const jump=()=>{Fold.jump();Fold.draw()};
 // Which way the line goes: scene is the address that is open, point the word whose picture is shown.
-const show=(scene,point='')=>{if(want.scene===scene&&want.point===point)return;want={scene,point};if(still.matches)return jump();S.goal();run()};
+const show=(scene,point='')=>{if(want.scene===scene&&want.point===point)return;want={scene,point};if(still.matches)return jump();Fold.goal();run()};
 // The whole line goes away and comes again as what it has to show then.
-const refold=()=>{if(still.matches)return;S.refold();run()};
+const refold=()=>{if(still.matches)return;Fold.refold();run()};
 // From nothing beside the name to what it shows now: at loading.
-const unfold=wait=>{if(still.matches)return;S.empty();S.draw();setTimeout(()=>{S.goal();run()},wait)};
-addEventListener('resize',()=>{measure();S.draw()});
-measure();S.start();jump();document.fonts.ready.then(()=>{measure();S.draw()});
+const unfold=wait=>{if(still.matches)return;Fold.empty();Fold.draw();setTimeout(()=>{Fold.goal();run()},wait)};
+addEventListener('resize',()=>{measure();Fold.draw()});
+measure();Fold.start();jump();document.fonts.ready.then(()=>{measure();Fold.draw()});
 return {show,jump,refold,unfold};
 })();

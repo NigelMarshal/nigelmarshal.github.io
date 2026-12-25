@@ -45,7 +45,9 @@ const replay=async({source,map})=>{
 way.onclick=async e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey)return;
   e.preventDefault();const mine=++run;let d;
+  const slow=setTimeout(()=>{way.classList.add('waiting');$('news').textContent='Getting my CV.'},500); // only when it takes a while
   try{d=await Promise.race([need(),new Promise((_,no)=>setTimeout(no,5000))])}catch{location.href=base+'cv.pdf';return} // it failed, or no answer after 5 s: the PDF
+  finally{clearTimeout(slow);way.classList.remove('waiting');$('news').textContent=''}
   if(mine!==run)return;
   window.track?.('cv_watch');
   const from=card.getBoundingClientRect().top;

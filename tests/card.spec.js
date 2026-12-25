@@ -221,6 +221,32 @@ test('the CV does not answer: after five seconds the PDF opens', async ({ page, 
   await expect(page).toHaveURL(CV + 'cv.pdf', { timeout: 9000 });
 });
 
+test('the CV is slow: the button says so until it opens', async ({ page, context }) => {
+  await context.route(CV + 'cv-data.js', route => setTimeout(() => route.fallback(), 2500));
+  await openCard(page);
+  const wait = page.getByText('getting my CV…');
+  await expect(wait).toBeHidden();
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await expect(wait).toBeVisible({ timeout: 2000 });
+  await expect(page.locator('#news')).toHaveText('Getting my CV.');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await page.getByRole('button', { name: 'Back to the card' }).click();
+  await expect(wait).toBeHidden();
+  await expect(page.locator('#news')).toBeEmpty();
+});
+
+test('a browser that does not know :has() turns the card too', async ({ page, context }) => {
+  // It drops each rule with a word it does not know, as every browser does with this made-up one.
+  await context.route('**/card.css', async route => {
+    const css = await (await route.fetch()).text();
+    await route.fulfill({ contentType: 'text/css', body: css.replaceAll(':has(', ':made-up(') });
+  });
+  await openCard(page);
+  await turnOver(page);
+  await expect(page.locator('#back')).toBeVisible();
+  await expect(page.locator('#front')).toBeHidden();
+});
+
 test('the CV comes half: the PDF opens without the five seconds', async ({ page, context }) => {
   for (const half of ['window.cvData = { source: "', 'window.cvData = { text: "<h3>Skills</h3>" }']) {
     await context.route(CV + 'cv-data.js', route => route.fulfill({ contentType: 'text/javascript', body: half }));
