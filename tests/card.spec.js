@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
+import { answerWithMadeUpCv, CV } from './made-up-cv.js';
 
 let errors;
 test.beforeEach(async ({ page, context }) => {
@@ -7,6 +8,7 @@ test.beforeEach(async ({ page, context }) => {
   page.on('pageerror', error => errors.push(error.message));
   // GitHub and LinkedIn are answered here, nothing leaves this computer.
   await context.route(/github\.com|linkedin\.com/, route => route.fulfill({ contentType: 'text/html', body: 'there' }));
+  await answerWithMadeUpCv(context);
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
@@ -71,6 +73,41 @@ const swipe = async (page, byX, byY) => {
 test('the line is my address', async ({ page }) => {
   await openCard(page);
   await expect(page).toHaveTitle('Nigel Marshal | Frontend Engineer');
+});
+
+test('only the front page names its address for search engines', async ({ page }) => {
+  const canonical = page.locator('link[rel=canonical]');
+  await page.goto('/');
+  await expect(canonical).toHaveAttribute('href', 'https://www.nigelmarshal.com/');
+  await page.goto('/404.html');
+  await expect(canonical).toHaveCount(0);
+});
+
+test('a screen reader hears where the words lead, "turn over" last', async ({ page }) => {
+  await openCard(page);
+  await expect(page.getByRole('link', { name: 'me (turns the card over)', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'email' }).click();
+  await expect(page.getByRole('link', { name: 'write to me nigelmarshal@gmail.com', exact: true })).toBeVisible();
+  const last = await page.evaluate(() => [...document.querySelectorAll('#front :is(a, button)')].at(-1).id);
+  expect(last).toBe('turn');
+  await page.getByRole('button', { name: 'Make the cat type' }).click();
+  await expect(page.locator('#cat .key').first()).toHaveAttribute('aria-hidden', 'true');
+});
+
+test('wider text spacing cuts nothing off', async ({ page }) => {
+  // The spacing that WCAG 1.4.12 asks a page to stand.
+  const spacing = '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important } p { margin-bottom: 2em !important }';
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await page.addStyleTag({ content: spacing });
+    const pdf = await page.getByRole('link', { name: 'or the PDF' }).boundingBox();
+    expect(pdf.x + pdf.width, 'the link to the PDF at ' + width).toBeLessThanOrEqual(width);
+    await turnOver(page);
+    const link = await back(page).boundingBox();
+    const card = await page.locator('#back').boundingBox();
+    expect(link.y + link.height, 'the end of the back at ' + width).toBeLessThanOrEqual(card.y + card.height);
+  }
 });
 
 test('email unfolds the mail address, Escape folds it back', async ({ page }) => {
@@ -140,11 +177,53 @@ test('the CV opens, ends and closes', async ({ page }) => {
   await expect(cv.getByRole('status')).toHaveText('Done. That was a replay.', { timeout: 15_000 });
   await cv.getByText('Read it as text').click();
   await expect(cv.getByRole('heading', { name: 'Skills' })).toBeVisible();
-  // A click on my name would count as a visit from the PDF.
-  await expect(cv.locator('a[href*="utm_source=cv"]')).toHaveCount(0);
   await cv.getByRole('button', { name: 'Back to the card' }).click();
   await expect(cv).toBeHidden();
   await expect(page.getByRole('link', { name: 'Watch my CV build' })).toBeFocused();
+});
+
+test('the CV does not answer: after five seconds the PDF opens', async ({ page, context }) => {
+  await context.route(CV + 'cv-data.js', () => {}); // never answered
+  await openCard(page);
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await expect(page).toHaveURL(CV + 'cv.pdf', { timeout: 9000 });
+});
+
+test('the picture of the CV fails once: after that the text is there once', async ({ page, context }) => {
+  let asked = 0;
+  await context.route(CV + 'cv.svg', route => (++asked === 1 ? route.fulfill({ status: 503 }) : route.fallback()));
+  await openCard(page);
+  const watch = page.getByRole('link', { name: 'Watch my CV build' });
+  await watch.hover(); // this already asks for the CV
+  await expect.poll(() => asked).toBe(1);
+  await page.waitForTimeout(500);
+  await watch.click();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByRole('button', { name: 'Back to the card' })).toBeVisible();
+  expect(asked).toBe(2);
+  await expect(page.locator('#words h3', { hasText: 'Skills' })).toHaveCount(1);
+});
+
+test.describe('with a finger', () => {
+  // Firefox has no phone setting.
+  test.use({ viewport: { width: 393, height: 660 }, hasTouch: true, isMobile: ({ browserName }, use) => use(browserName !== 'firefox') });
+
+  test('no focus ring after a tap, the Tab key brings it', async ({ page }) => {
+    const ring = () =>
+      page.evaluate(() => {
+        const { activeElement } = document;
+        return activeElement.matches(':focus-visible') && !/, 0\)$|^transparent$/.test(getComputedStyle(activeElement).outlineColor);
+      });
+    await openCard(page);
+    await front(page).tap();
+    await expect(back(page)).toBeFocused();
+    await settle(page);
+    expect(await ring()).toBe(false);
+    await page.keyboard.press('Shift+Tab');
+    // Safari on a Mac steps over links and buttons, unless Option is held too.
+    if (await page.evaluate(() => document.activeElement === document.body)) await page.keyboard.press('Alt+Tab');
+    expect(await ring()).toBe(true);
+  });
 });
 
 test.describe('without JavaScript', () => {
@@ -153,7 +232,7 @@ test.describe('without JavaScript', () => {
   test('the card turns and every way to reach me is a link', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('link', { name: 'email', exact: true })).toHaveAttribute('href', 'mailto:nigelmarshal@gmail.com');
-    await expect(page.getByRole('link', { name: 'Watch my CV build' })).toHaveAttribute('href', '/cv/cv.pdf');
+    await expect(page.getByRole('link', { name: 'Watch my CV build' })).toHaveAttribute('href', CV + 'cv.pdf');
     await expect(page.getByRole('link', { name: 'GitHub' })).toBeVisible();
     await expect(page.locator('.name .flat')).toBeVisible();
     await front(page).click();

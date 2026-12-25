@@ -2,12 +2,12 @@
 (()=>{
 const $=id=>document.getElementById(id);
 const card=$('card'),still=matchMedia('(prefers-reduced-motion: reduce)');
-// Which is in use, the mouse or the keys? The focus ring is for the keys. It would else stay, or come back, while the mouse moves.
+// Which is in use, the mouse (or a finger) or the keys? The focus ring is for the keys. It would else stay, or come back, while the mouse moves.
 // The browser also reports a move when only the page moved under the mouse: then the place is the same as before.
 const mouse=on=>document.documentElement.classList.toggle('mouse',on);
 let seen='',typed=false;
 addEventListener('pointermove',e=>{const at=e.clientX+' '+e.clientY;if(e.pointerType==='mouse'&&at!==seen&&(seen||!typed)){mouse(true);point(e.target.closest?.('.tag .word'))}seen=at},{passive:true});
-addEventListener('pointerdown',e=>{mouse(e.pointerType==='mouse');if(e.pointerType!=='mouse')point()},{passive:true});
+addEventListener('pointerdown',e=>{mouse(true);if(e.pointerType!=='mouse')point()},{passive:true});
 document.documentElement.addEventListener('pointerleave',()=>typed&&!document.documentElement.matches('.mouse')||point());
 addEventListener('focusin',e=>typed&&!document.documentElement.matches('.mouse')&&point(e.target.closest('.tag .word')));
 addEventListener('keydown',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.key!=='Escape'&&!/^(Meta|Control|Alt|Shift)$/.test(e.key)){typed=true;mouse(false)}},true);
@@ -114,7 +114,7 @@ $('owl').onclick=()=>{window.track?.('owl_click');$('owl-says').textContent=$('o
 const cat=$('cat'),any=(a,b)=>a+Math.random()*(b-a);
 let force=0,until=0,keys=0;
 const pop=(n,who=cat,letter='k;j{f!s}d?'[keys%10])=>{
-  const k=document.createElement('b');k.className='key';k.dataset.key=letter;who.append(k);
+  const k=document.createElement('b');k.className='key';k.setAttribute('aria-hidden',true);k.dataset.key=letter;who.append(k);
   if(still.matches){k.style.cssText=`left:${[-6,10,-22][n]}%;top:${[27,3,-1][n]}%`;return} // no movement: three keys stand there
   const x=any(-80,10),up=any(-105,-75);
   k.animate([{transform:'scale(.5)',opacity:1},{transform:`translate(${x*.6}%,${up*2}%) rotate(${x*.3}deg)`,opacity:1,offset:.6},{transform:`translate(${x*1.7}%,${up*2.4}%) rotate(${x*.9}deg)`,opacity:0}],{duration:760,easing:'cubic-bezier(.2,.7,.5,1)'}).onfinish=()=>k.remove();

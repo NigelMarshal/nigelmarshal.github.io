@@ -17,6 +17,7 @@ const description = 'Frontend engineer, building for the web since 2015.';
     <meta property="og:url" content="https://www.nigelmarshal.com/" />
     <meta property="og:image" content="https://www.nigelmarshal.com/share.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://www.nigelmarshal.com/" />
     <link rel="icon" href="/favicon.png" />
     <link rel="stylesheet" href="/card.css" />
   </head>
@@ -38,7 +39,6 @@ const description = 'Frontend engineer, building for the web since 2015.';
               <div class="who">
                 <p class="role">Frontend engineer. I’ve been making websites since 2015.</p>
               </div>
-              <a class="turn" id="turn" href="#back"><span class="u">turn over</span><svg viewBox="0 0 28 22" aria-hidden="true"><path d="M2.500 15.500C6 5.500 17 3 23.600 11.600M24.600 4.200C24.300 7 24.200 9.600 23.900 12.300C21.400 12 19.300 11.500 16.800 10.700"/></svg></a>
 
               <TypingCat id="cat" label="Make the cat type" disabled />
 
@@ -58,7 +58,7 @@ const description = 'Frontend engineer, building for the web since 2015.';
                 </div>
                 <div class="tag me">
                   <svg class="b" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0H0V100M50 0H100V100"/></svg>
-                  <div class="at"><a class="word" id="me" href="#back"><span class="u">me</span></a></div>
+                  <div class="at"><a class="word" id="me" href="#back"><span class="u">me</span><span class="sr"> (turns the card over)</span></a></div>
                 </div>
                 <p class="line" id="line" aria-hidden="true">
                   <span class="piece name"><span class="flat">nigelmarshal</span></span>
@@ -89,12 +89,13 @@ const description = 'Frontend engineer, building for the web since 2015.';
                 <div class="two">
                   <p class="or" id="opened" hidden>opened in a new tab</p>
                   <div id="two" hidden>
-                    <a class="word" id="mail" href="mailto:nigelmarshal@gmail.com"><span class="u">write to me</span></a>
+                    <a class="word" id="mail" href="mailto:nigelmarshal@gmail.com"><span class="u">write to me</span><span class="sr"> nigelmarshal@gmail.com</span></a>
                     <span class="or">or</span>
                     <button class="word" id="copy" type="button"><svg class="dup" viewBox="0 0 40 34"><path d="M13.500 9.500C19 9 26 9.400 32 9.200C32.400 16 31.700 24 32.200 32C26 31.600 19 32.200 13.300 31.800C13.700 24 13 17 13.500 9.500"/><path class="under" d="M9.500 25.500H7.600C7.900 18 7.300 10 7.700 2.600C13 2.200 20 2.700 26 2.400V5.200"/><path class="tick" d="M17.500 20.500L21.500 25C23.500 21 26 17.500 29 14.500"/></svg><span class="swap"><span class="ask u">copy it</span><span class="did" aria-hidden="true">copied!</span></span></button>
                   </div>
                 </div>
               </div>
+              <a class="turn" id="turn" href="#back"><span class="u">turn over</span><svg viewBox="0 0 28 22" aria-hidden="true"><path d="M2.500 15.500C6 5.500 17 3 23.600 11.600M24.600 4.200C24.300 7 24.200 9.600 23.900 12.300C21.400 12 19.300 11.500 16.800 10.700"/></svg></a>
             </section>
 
             <CardBack />

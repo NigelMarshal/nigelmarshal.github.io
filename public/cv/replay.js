@@ -10,8 +10,7 @@ const peek=()=>($('hold').offsetTop-$('slip').offsetTop)/page.offsetHeight; // t
 let data,skip,playing=false,run=0; // run: closing the CV, or opening it again, ends the one before. playing: the replay is under way, not skipped
 const need=()=>data??=new Promise((ok,no)=>{
   const s=document.createElement('script');s.src=base+'cv-data.js';s.onerror=()=>{data=null;no(Error('cv-data.js'))};
-  s.onload=()=>{$('words').insertAdjacentHTML('beforeend',cvData.text);
-    $('page-img').src=base+'cv.svg';$('page-img').decode().then(()=>ok(cvData),()=>{data=null;no(Error('cv.svg'))})};
+  s.onload=()=>{$('page-img').src=base+'cv.svg';$('page-img').decode().then(()=>{$('words').insertAdjacentHTML('beforeend',cvData.text);ok(cvData)},()=>{data=null;$('page-img').removeAttribute('src');no(Error('cv.svg'))})}; // the text last: when the picture fails, all of this runs again. Safari asks for the same picture again only when src was gone
   document.head.append(s)});
 const way=$('open-cv');way.onpointerenter=way.onfocus=()=>need().catch(()=>{});
 
@@ -46,7 +45,7 @@ const replay=async({source,map})=>{
 way.onclick=async e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey)return;
   e.preventDefault();const mine=++run;let d;
-  try{d=await need()}catch{location.href=base+'cv.pdf';return}
+  try{d=await Promise.race([need(),new Promise((_,no)=>setTimeout(no,5000))])}catch{location.href=base+'cv.pdf';return} // it failed, or no answer after 5 s: the PDF
   if(mine!==run)return;
   window.track?.('cv_watch');
   const from=card.getBoundingClientRect().top;

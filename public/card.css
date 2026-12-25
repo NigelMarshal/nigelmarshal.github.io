@@ -57,7 +57,7 @@ h1,h2,p{margin:0}
 .photo::before{content:"";position:absolute;inset:27% 0 0;border-radius:14px;background:var(--pop)}
 .photo img{position:absolute;left:0;bottom:0;width:100%;height:auto;border-radius:0 0 14px 14px;transform-origin:50% 100%;transition:transform .5s var(--spring);animation:step-in .7s .15s var(--spring) backwards}
 .who{grid-area:who;align-self:end}
-.role{margin-top:2px;font-size:15px;line-height:1.300;font-weight:500;letter-spacing:-.01em;text-wrap:pretty}
+.role{margin-top:2px;font-size:15px;line-height:1.300;font-weight:500;letter-spacing:-.01em}
 .front .turn{grid-area:turn;justify-self:end;position:relative;z-index:1} /* above the sticker: a tap on the link must reach it */
 
 /* Front: the line. One line, brackets nested above and under it, each with a tick in its middle and a word at the tick.
@@ -160,7 +160,7 @@ h1,h2,p{margin:0}
 .card[data-axis=x] .back{transform:rotateX(180deg) translateZ(1px)}
 
 /* The CV, tucked behind the card. Its top edge is the way in. */
-.slip{position:relative;width:calc(100% - 24px);max-width:800px;height:76px;margin:0 auto -18px;padding:4px 12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;color:#15201b;
+.slip{position:relative;width:calc(100% - 24px);max-width:800px;min-height:76px;margin:0 auto -18px;padding:4px 12px 18px;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:0 12px;background:#fff;color:#15201b;
   border-radius:12px 12px 0 0;box-shadow:0 0 0 1px rgb(52 38 20/.07),0 -3px 16px rgb(52 38 20/.13);transition:transform .4s var(--spring);animation:peek .7s .75s var(--spring) backwards}
 .slip::after{content:"";position:absolute;inset:100% 0 auto;height:20px;background:inherit;border-radius:0 0 12px 12px;box-shadow:0 5px 12px -3px rgb(52 38 20/.3);clip-path:inset(0 -30px -30px)} /* so that no gap shows when it rises */
 .watch{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:17px;font-weight:700;letter-spacing:-.015em;text-decoration:none;white-space:nowrap}
@@ -211,7 +211,8 @@ h1,h2,p{margin:0}
 .words{display:none;width:calc(100% - 48px);max-width:800px;margin:12px auto 40px}
 .read .words{display:block}
 .words summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
-.words summary::before{content:"+";width:1.2em;color:var(--pen-back)}.words[open] summary::before{content:"\2212"}
+.words summary::before{content:"+";content:"+"/"";width:1.2em;color:var(--pen-back)}.words[open] summary::before{content:"\2212";content:"\2212"/""} /* the second one says: not to be read out */
+.words :focus-visible{outline-color:var(--pen-back)}
 .words h3{font-size:18px;margin:20px 0 4px}.words p{margin:0 0 10px}.words ul{padding-left:20px;margin:0 0 16px}.words i{color:#4a5851}
 .deck{position:absolute;left:0;right:0;bottom:0;margin:auto;height:var(--deck);width:calc(100% - 2*var(--gutter));max-width:396px;display:flex;flex-direction:column;overflow:hidden;
   background:var(--paper);color:var(--ink);border-radius:var(--r) var(--r) 0 0;box-shadow:0 -2px 18px rgb(52 38 20/.24)}
@@ -248,6 +249,8 @@ h1,h2,p{margin:0}
 @media (min-width:760px){
   :root{--pad:34px;--gutter:24px;--r:36px}
   .stack{width:min(100%,920px)}
+  /* Both sides lie in one cell, so the card is as high as the side with the most text: with wider text spacing the back grows and nothing is cut off. The photo keeps its size, dark under it. */
+  .card{display:grid}.face{grid-area:1/1}.back{position:relative;inset:auto}
   /* The line takes two thirds of the width and stands in the middle. All else is in the corners. */
   .front{padding:0;place-content:center;grid-template:"sign" auto/auto;min-height:max(57.700cqw,500px)}
   .photo{position:absolute;left:32px;top:24px;width:64px}
@@ -260,7 +263,7 @@ h1,h2,p{margin:0}
   .word,.or{font-size:38px}.ways .word{padding:0 14px}.two :is(.word,.or){font-size:34px}.two{position:absolute;top:100%;left:0;right:0}
   .me,.ways{--reach:.4}.website,.email{--reach:.08}
   .turn{font-size:30px}.note{font-size:36px}
-  .print{position:relative;inset:auto;flex:none;height:100%}
+  .print{position:relative;inset:auto;flex:none;height:max(57.700cqw,500px)}.print::after{content:"";position:absolute;inset:calc(100% + 1px) 0 auto;height:200vh;background:#3b332f}
   .says{position:relative;inset:auto;min-width:0;display:flex;flex-direction:column;justify-content:space-between;flex:1;padding:40px 34px 24px 36px}
   .end{flex-wrap:wrap}.says>p{font-size:clamp(34px,4.7vw,47px);line-height:1.06;letter-spacing:-.035em;text-wrap:wrap}
   .more{margin:18px 0 auto}.more p{font-size:18px;line-height:1.400;margin:0 0 10px}.links{display:flex;gap:10px}.links svg{width:26px;height:26px}
@@ -269,7 +272,7 @@ h1,h2,p{margin:0}
   .back{flex-direction:row;background:linear-gradient(#0000 60%,#3b332f 60%) 0 0/45% 100% no-repeat,var(--back)} /* dark under the dark corner of the photo: else a light line shows along the curve */
   
   .credit{font-size:14px;flex:0 0 190px;max-width:none}
-  .slip{height:84px;padding:4px 24px 18px}.watch{font-size:20px}.slip .plain{font-size:15px}
+  .slip{min-height:84px;padding:4px 24px 18px}.watch{font-size:20px}.slip .plain{font-size:15px}
   .deck{max-width:920px}.deck pre{padding:0 34px;font-size:14px;line-height:22px}
   .bar{padding:10px 34px;flex-wrap:nowrap;gap:22px}.bar p{flex:1;padding:0;font-size:15px}.bar .plain,.bar .stamp{font-size:15px}.bar .stamp{margin:0}
 }

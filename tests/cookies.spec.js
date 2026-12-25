@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
+import { answerWithMadeUpCv } from './made-up-cv.js';
 
 const HOME = 'https://www.nigelmarshal.com/'; // the page asks for Google only at its real address
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.pdf': 'application/pdf' };
@@ -40,6 +41,7 @@ test.beforeEach(async ({ context }) => {
     if (google.blocked) return route.abort('blockedbyclient');
     return route.fulfill({ contentType: 'text/javascript', body: url.pathname === '/gtag/js' ? `(${standIn})()` : '' });
   });
+  await answerWithMadeUpCv(context);
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
