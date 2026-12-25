@@ -216,12 +216,24 @@ test('the CV opens, ends and closes', async ({ page }) => {
 
 test('the CV does not answer: after five seconds the PDF opens', async ({ page, context }) => {
   await context.route(CV + 'cv-data.js', () => {}); // never answered
+  let asked = 0;
+  await context.route(CV + 'cv.pdf', route => {
+    asked++;
+    setTimeout(() => route.fallback().catch(() => {}), 1500); // asked for again: the first one is gone
+  });
   await openCard(page);
-  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  const watch = page.getByRole('link', { name: 'Watch my CV build' });
+  await watch.click();
+  await watch.click(); // a second press while it waits changes nothing
+  await expect.poll(() => asked, { timeout: 7000 }).toBe(1);
+  await expect(page.getByText('getting my CV…')).toBeVisible(); // until the PDF is there
   await expect(page).toHaveURL(CV + 'cv.pdf', { timeout: 9000 });
+  expect(asked).toBe(1);
 });
 
 test('the CV is slow: the button says so until it opens', async ({ page, context }) => {
+  // Answered before: else the question about cookies is read out at the same place.
+  await context.addInitScript(() => localStorage.setItem('cookies-answer', JSON.stringify({ yes: false, at: Date.now() })));
   await context.route(CV + 'cv-data.js', route => setTimeout(() => route.fallback(), 2500));
   await openCard(page);
   const wait = page.getByText('getting my CV…');

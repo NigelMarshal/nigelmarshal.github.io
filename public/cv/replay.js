@@ -42,13 +42,16 @@ const replay=async({source,map})=>{
   });
 };
 
+let waiting=false;
 way.onclick=async e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey)return;
-  e.preventDefault();const mine=++run;let d;
-  const slow=setTimeout(()=>{way.classList.add('waiting');$('news').textContent='Getting my CV.'},500); // only when it takes a while
-  try{d=await Promise.race([need(),new Promise((_,no)=>setTimeout(no,5000))])}catch{location.href=base+'cv.pdf';return} // it failed, or no answer after 5 s: the PDF
-  finally{clearTimeout(slow);way.classList.remove('waiting');$('news').textContent=''}
-  if(mine!==run)return;
+  e.preventDefault();if(waiting)return;waiting=true;
+  const mine=++run,news=$('news'),text='Getting my CV.';let d,late;
+  const slow=setTimeout(()=>{way.classList.add('waiting');news.textContent=text},500); // only when it takes a while
+  const ready=()=>{clearTimeout(slow);clearTimeout(late);waiting=false;way.classList.remove('waiting');if(news.textContent===text)news.textContent=''};
+  try{d=await Promise.race([need(),new Promise((_,no)=>setTimeout(no,5000))])}
+  catch{addEventListener('pagehide',ready,{once:true});late=setTimeout(ready,5000);location.href=base+'cv.pdf';return} // it failed, or no answer after 5 s: the PDF. The sign stays until it is there, 5 s at most: a phone may download it and stay here
+  ready();
   window.track?.('cv_watch');
   const from=card.getBoundingClientRect().top;
   cv.classList.remove('read');$('words').open=false;

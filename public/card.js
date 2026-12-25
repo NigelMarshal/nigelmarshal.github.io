@@ -128,7 +128,7 @@ const strike=(who,f)=>{
   for(const d of who.querySelectorAll('.duck,.duck-edge'))d.animate([{},{transform:`translate(${side}%,${any(-11,-5)*f}%) rotate(${4+side*any(3,9)*f}deg)`},{}],{duration:150});
 };
 const press=()=>{
-  if(performance.now()>until){force=0;cat.classList.remove('typing');cat.dataset.up='';if(still.matches)cat.querySelectorAll('.key').forEach(k=>k.remove());$('news').textContent='';return}
+  if(performance.now()>until){force=0;cat.classList.remove('typing');cat.dataset.up='';if(still.matches)cat.querySelectorAll('.key').forEach(k=>k.remove());if($('news').textContent==='The cat is typing.')$('news').textContent='';return}
   if(still.matches)return setTimeout(press,100);
   const f=.7+.3*force;strike(cat,f);
   if(keys++%3===0)pop();
