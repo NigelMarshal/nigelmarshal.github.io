@@ -221,14 +221,21 @@ test('the CV does not answer: after five seconds the PDF opens', async ({ page, 
     asked++;
     setTimeout(() => route.fallback().catch(() => {}), 1500); // asked for again: the first one is gone
   });
+  // Playwright cannot look at a page that is on its way out, so the page notes it itself.
+  await context.addInitScript(() =>
+    addEventListener('pagehide', () => {
+      const wait = document.querySelector('.watch .wait');
+      if (wait) sessionStorage.setItem('at the end', getComputedStyle(wait).visibility);
+    }),
+  );
   await openCard(page);
   const watch = page.getByRole('link', { name: 'Watch my CV build' });
   await watch.click();
   await watch.click(); // a second press while it waits changes nothing
-  await expect.poll(() => asked, { timeout: 7000 }).toBe(1);
-  await expect(page.getByText('getting my CV…')).toBeVisible(); // until the PDF is there
   await expect(page).toHaveURL(CV + 'cv.pdf', { timeout: 9000 });
   expect(asked).toBe(1);
+  await openCard(page);
+  expect(await page.evaluate(() => sessionStorage.getItem('at the end'))).toBe('visible'); // the button said so until the PDF was there
 });
 
 test('the CV is slow: the button says so until it opens', async ({ page, context }) => {
