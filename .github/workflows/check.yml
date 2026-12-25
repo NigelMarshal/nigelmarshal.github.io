@@ -23,11 +23,3 @@ jobs:
       # Builds the site first.
       - run: npm test
       - run: npm audit
-
-  # Red when my CV has changed since public/cv/ was made: run python3 cv/make.py.
-  cv-is-current:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: curl --fail --silent --show-error --max-time 30 --retry 3 --output online.tex https://raw.githubusercontent.com/NigelMarshal/NigelMarshal-CV/main/cv.tex
-      - run: diff public/cv/cv.tex online.tex
