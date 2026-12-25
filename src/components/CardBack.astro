@@ -1,0 +1,29 @@
+---
+import TypingCat from './TypingCat.astro';
+---
+<section class="face back" id="back" aria-label="Business card, back">
+  <div class="print">
+    <img fetchpriority="low" src="/img/photo.webp" width="712" height="895" alt="Nigel Marshal with an owl on his shoulder" decoding="sync">
+    <span class="note him" aria-hidden="true">me<svg class="b" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M.8 40C.3 27 1.100 13 .6 3C24 7.500 44 1 63 5S90 2 99.300 5C99.700 17 99 29 99.400 40"/></svg></span>
+    <button class="note owl" id="owl" type="button"><span id="owl-says">not me</span><svg class="b" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M.7 40C.2 27 1.200 13 .6 4C24 2 44 7 63 4S90 6 99.300 3C99.700 17 99 29 99.400 40"/></svg></button>
+  </div>
+  <div class="says">
+    <div class="light" aria-hidden="true"><i></i></div>
+    {/* "typed": card.js types it out each time the back comes into view. */}
+    <p class="bio typed">I make frontend things by aggressively typing on my keyboard.</p>
+    <div class="more">
+      <p>Senior frontend engineer at Indie Campers in Lisbon. Before that OLX in Dubai. <span class="punch">If you’ve used a government website in Abu Dhabi, I may have built it.</span></p>
+      <div class="links">
+        <a href="https://github.com/NigelMarshal" data-network="github" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#gh-logo"/></svg><span class="sr">GitHub (opens in a new tab)</span></a>
+        <a href="https://www.linkedin.com/in/nigelmarshal/" data-network="linkedin" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#in-logo"/></svg><span class="sr">LinkedIn (opens in a new tab)</span></a>
+        <a href="mailto:nigelmarshal@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#letter-logo"/></svg><span class="sr">Write me an email</span></a>
+      </div>
+    </div>
+    {/* He types the line above, letter for letter (card.js). */}
+    <TypingCat id="typist" label="Type the line again" hidden />
+    <div class="end">
+      <p class="credit">Inspired by the business card of Singing Bear Shop. <button id="cookies" type="button" hidden>cookies</button></p>
+      <a class="turn" id="turn-back" href="#front"><span class="u">turn back</span><svg viewBox="0 0 28 22" aria-hidden="true"><path d="M25.500 15.500C22 5.500 11 3 4.400 11.600M3.400 4.200C3.700 7 3.800 9.600 4.100 12.300C6.600 12 8.700 11.500 11.200 10.700"/></svg></a>
+    </div>
+  </div>
+</section>

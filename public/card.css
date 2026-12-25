@@ -1,0 +1,277 @@
+@font-face{font-family:Bricolage;src:url(fonts/bricolage.woff2) format("woff2");font-weight:400 700;font-display:block}
+@font-face{font-family:"Reenie Beanie";src:url(fonts/reenie-beanie.woff2) format("woff2");font-display:block}
+
+/* paper: the card. pen: the handwriting, everything in it can be tapped. mark: the marker over the letters you point at. */
+:root{
+  color-scheme:light;--hand:"Reenie Beanie",cursive;--gutter:12px;--pad:16px;
+  --desk:#ebe3d5;--desk-lit:#f8f3ea;--r:26px;
+  --paper:#14573f;--ink:#f8f6ea;--ink-soft:#e2eee4;--pen:#ffb199;--mark:#2f8463;--edge:#0d402d;--edge-low:#0a3324;
+  --back:#fdfaf1;--on-back:#14402f;--pen-back:#bd3a17;--pop:#ff8763;--on-pop:#2b0f06;
+  --band:#2f846300 18%,#36886a4d 41%,#6f9c8e42 46%,#cbd8da33 50%,#6f9c8e42 54%,#36886a4d 59%,#2f846300 82%;
+  --band-back:#9fb0b400 30%,#9fb0b42e 45%,#8c9fa45c 50%,#9fb0b42e 55%,#9fb0b400 70%;
+  --spring:linear(0,.012 2%,.05 4.500%,.2 9.500%,.62 20.500%,.8 26%,.93 32%,1.010 38.500%,1.040 45%,1.042 51%,1.012 67%,1.001 80%,1);
+}
+*{box-sizing:border-box}
+html{height:100%}
+body{margin:0;min-height:100%;background:radial-gradient(120% 90% at 22% 8%,var(--desk-lit),var(--desk) 70%) var(--desk);
+  color:var(--ink);font:400 15px/1.45 Bricolage,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+a{color:inherit}button{font:inherit;color:inherit}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;user-select:none}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px;border-radius:4px}
+.mouse :focus-visible{outline-color:#0000!important} /* the mouse is in use; the next key brings the ring back (card.js) */
+
+/* The card */
+.desk{min-height:100svh;display:grid;place-items:center;padding:var(--gutter);overflow:hidden}
+.stack{position:relative;width:min(100%,420px);container-type:inline-size} /* cqw = 1% of the card's width */
+.hold{position:relative;perspective:1500px} /* stays still, so the edge of a leaning card never slips from under the mouse */
+.card{position:relative;transform-style:preserve-3d;touch-action:pan-y pinch-zoom;
+  transition:transform .85s var(--spring);animation:land .6s cubic-bezier(.2,.8,.3,1) backwards}
+.card.held{transition:none;user-select:none;-webkit-user-select:none}
+.face{border-radius:var(--r);backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  box-shadow:0 2px 0 var(--edge),0 4px 0 var(--edge-low),0 6px 7px rgb(52 38 20/.2),0 26px 44px -12px rgb(52 38 20/.46);transition:visibility 0s .2s}
+.front{position:relative;transition:none;padding:14px var(--pad) 6px;display:grid;column-gap:10px;row-gap:8px;background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23p)'/%3E%3C/svg%3E"),var(--paper);
+  grid-template:"photo who cat" auto "sign sign sign" auto "turn turn turn" auto / 66px 1fr auto}
+.back{position:absolute;inset:0;transform:rotateY(180deg) translateZ(1px);visibility:hidden;background:var(--back);color:var(--on-back);overflow:hidden;display:flex;flex-direction:column-reverse}
+.card.turned .back,.card.held .back,.card:has(#back:target) .back{visibility:visible}
+.card.turned .back,.card:has(#back:target) .back{transition:none}
+.card.turned:not(.held) .front,.card:has(#back:target) .front{visibility:hidden;transition:visibility 0s .2s}
+.card:has(#back:target){transform:rotateY(180deg)}
+
+/* Light: the green gets lighter, with silver in the middle. It crosses the card as it leans or turns, under the text and the photo. Not there at rest. */
+.light{position:absolute;inset:0;overflow:hidden;border-radius:var(--r);pointer-events:none}
+.light i{position:absolute;inset:-20% -60%;opacity:0;background:linear-gradient(105deg,var(--band));transition:transform .85s var(--spring),opacity .5s}
+.back .light{border-radius:0}.back .light i{background:linear-gradient(105deg,var(--band-back))}
+.held .light i{transition:none}
+
+/* Handwriting */
+.word,.turn,.or{font:27px/1 var(--hand);white-space:nowrap;color:var(--pen);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.u{text-decoration:underline 1.300px;text-decoration-color:color-mix(in srgb,currentColor 45%,#0000);text-underline-offset:5px;text-decoration-skip-ink:none}
+.turn{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.turn svg{width:25px;fill:none;stroke:currentColor;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--spring)}
+
+/* Front: who */
+.photo{grid-area:photo;position:relative;display:block;align-self:start;line-height:0;aspect-ratio:4/5;border-radius:14px;overflow:clip}
+.photo::before{content:"";position:absolute;inset:27% 0 0;border-radius:14px;background:var(--pop)}
+.photo img{position:absolute;left:0;bottom:0;width:100%;height:auto;border-radius:0 0 14px 14px;transform-origin:50% 100%;transition:transform .5s var(--spring);animation:step-in .7s .15s var(--spring) backwards}
+.who{grid-area:who;align-self:end}
+.role{margin-top:2px;font-size:15px;line-height:1.300;font-weight:500;letter-spacing:-.01em;text-wrap:pretty}
+.front .turn{grid-area:turn;justify-self:end;position:relative;z-index:1} /* above the sticker: a tap on the link must reach it */
+
+/* Front: the line. One line, brackets nested above and under it, each with a tick in its middle and a word at the tick.
+   Widths are in em of the line. --all: the line at rest; --n: the name; --i: how far the inner brackets stand in.
+   strip.js moves the line and writes what the brackets need: --x and --kb: where the name starts and how wide it is now; --open: how much smaller the letters are; --nudge: keeps the words on the card.
+   --is-site, --is-mail: the website and email brackets are dashed while the line is not what they say. */
+.sign{position:relative;grid-area:sign;--n:6.671;--all:9.111;--i:.1;--kb:1;--x:0;--nudge:0;--open:0;--is-site:1;--is-mail:0;
+  --row:44px;--tick:7px;--leg:11px;--air:3px;--nest:4px;--out:3px;
+  width:calc(1em*var(--all));margin:0 auto;font:500 calc((100cqw - 2*var(--pad) - 8px)/var(--all))/1 Bricolage,system-ui,sans-serif;letter-spacing:.045em}
+.tag{position:relative;height:calc(var(--row) + var(--tick))}
+.at{position:relative;display:flex;justify-content:center}
+.at::after{content:"";position:absolute;left:50%;top:100%;width:1.400px;height:var(--tick);margin-left:-.7px;background:var(--pen)}
+.website{margin-bottom:var(--nest)}.email{margin-top:var(--nest)}.ways,.email{padding-top:var(--tick)}
+:is(.ways,.email) .at::after{top:auto;bottom:100%}
+.me{margin-bottom:calc(var(--leg) + var(--air))}.ways{margin-top:calc(var(--leg) + var(--air))}
+.me,.ways{transform:translateX(calc(1em*var(--x)));width:calc(1em*(var(--n) - 2*var(--i)));margin-left:calc(1em*var(--i))}
+:is(.me,.ways) .at{transform:translateX(calc(50%*(var(--kb) - 1) + 1em*var(--nudge)))}
+.b{overflow:visible;fill:none;stroke:var(--pen);stroke-width:1.400px;pointer-events:none}
+.b path{vector-effect:non-scaling-stroke}
+.tag .b{position:absolute;left:0;width:100%;top:100%;height:var(--leg)}
+.ways .b,.email .b{top:auto;bottom:100%}
+:is(.website,.email) .b{left:calc(-1*var(--out));width:calc(100% + 2*var(--out));height:calc(var(--nest) + var(--row) + var(--tick) + var(--leg) + var(--air) - 1px)}
+.tag .b path{transform:scale(var(--sx,1),calc(1 + var(--open)*var(--reach)));stroke-dasharray:calc(6px + 5px*var(--on,1)) calc(5px*(1 - var(--on,1)));transition:stroke-dasharray .35s,stroke-width .15s}
+.me,.ways{--reach:.2;--sx:var(--kb)}.website,.email{--reach:.04}.ways path,.email path{transform-origin:0 100px} /* the address is smaller: the legs reach on to it, the bars and words stay */
+.website{--on:var(--is-site)}.email{--on:var(--is-mail)}
+.word{position:relative;height:44px;display:flex;align-items:center;white-space:nowrap;padding:0 5px;border:0;background:none;cursor:pointer;letter-spacing:0}
+:is(.website,.me,.email) .word{padding:0 22px}
+.tag .u{text-decoration-color:#0000}
+.two{height:44px}.two>*{display:flex;justify-content:center;align-items:center}.two .word{padding:0 7px}.two>*{height:100%;animation:write .25s .12s backwards}
+.or{padding:0 3px;letter-spacing:0}
+.swap{display:grid;align-items:center;justify-items:center}#copy .swap{justify-items:start}
+.swap>*{grid-area:1/1}
+.did{visibility:hidden}.done .ask{opacity:0} /* still there for a screen reader: "here!" and "copied!" are only for the eye */.done .did{visibility:visible}
+.dup{height:.78em;margin-right:6px;overflow:visible;fill:none;stroke:currentColor;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}
+.tick{stroke-width:3.600;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .25s}.done .tick{stroke-dashoffset:0}
+
+/* The line. Each piece is there twice: whole, for when it is flat, and cut in panels (<i>), for while it folds. */
+.line{position:relative;height:1em;white-space:nowrap;width:max-content;transform-origin:0 54%}
+.line::before{content:"";position:absolute;z-index:-1;inset:2% auto -8% 0;width:12.918em;background:var(--mark);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s linear}
+.sign[data-scene=email]:has(#copy.done) .line::before{transform:none}
+.piece{position:absolute;left:0;top:0}.piece{transition:color .15s}.piece .flat{display:block;visibility:hidden;transform-origin:0 0}
+.name .flat,.com .flat{visibility:visible}.com{left:calc(1em*var(--n))}
+.piece i{position:absolute;left:0;top:-.175em;height:1.350em;overflow:hidden;font-style:normal;transform-origin:0 0;visibility:hidden}
+.piece i>*{position:absolute;top:.175em}.piece i>b{inset:0;opacity:0}
+.piece i>b:last-child{background:linear-gradient(90deg,#021a1000,#021a10)}.piece i:nth-of-type(even)>b:last-child{background:linear-gradient(90deg,#021a10,#021a1000)}
+.logo{color:var(--pen)}
+.logo svg{position:absolute;left:.250em;top:-.120em;width:1.250em;height:1.250em;fill:currentColor}
+.logo .flat{width:1.750em;height:1em}
+/* my photo: on its coral, my head stands out above it, as at the top of the card */
+.nigel :is(.flat,span){width:1.500em}
+.nigel img{position:absolute;left:.320em;top:-.128em;width:1em;height:auto;border-radius:0 0 .2em .2em}
+.nigel :is(.flat,span)::before{content:"";position:absolute;left:.280em;top:.150em;width:1.080em;height:.980em;border-radius:.2em;background:var(--pop)}
+/* A word is pointed at, with the mouse or the keys (.pointed), a finger or the mouse is down on it (.down), or its address is open (.on). card.js sets these.
+   Its bracket gets thicker and its part of the line gets its colour; pressed and open it has the marker over it. */
+.sign[data-ends=mail]{--is-site:0;--is-mail:1}.sign[data-ends=away]{--is-site:0;--is-mail:0}
+.tag:has(.word:is(.pointed,.down,.on,.done)) .b{stroke-width:2.800px}
+.sign:has(:is(#me,#site):is(.pointed,.down)) .name,.sign:has(#site.done) .piece,
+.sign:has(.word.on:is(.pointed,.down)) .piece,.sign:has(#two .word:is(:hover,:focus-visible,:active)) .piece{color:var(--pen)}
+.front:has(#me:is(.pointed,.down)) .photo img{transform:scale(1.080) rotate(-2deg)}
+.tag .word :is(.u,.did){display:inline-block;padding:2px 7px 3px;margin:0 -7px;border-radius:3px 9px 5px 8px/7px 4px 8px 5px;transition:transform .35s var(--spring),background .15s,color .15s}
+.tag .word:is(.down,.on) .u,.tag .done .did{background:var(--mark);color:var(--ink)}
+.tag .word.down .u{transform:scale(.9);transition-duration:.08s,0s,0s}
+.word.pointed .u{text-decoration-color:currentColor}
+.word:active .u{text-decoration-color:currentColor}
+/* The other things: pointing shows a small part of what a click does. The same with the keys. */
+.word:hover .u,.turn:is(:hover,:focus-visible) .u{text-decoration-color:currentColor}
+.turn:is(:hover,:focus-visible) svg{animation:flip .7s ease-in-out} /* it turns over, as the card will */
+.photo:is(:hover,:focus-visible) img{transform:scale(1.080) rotate(-2deg)}
+#mail:is(:hover,:focus-visible) .u{transform:rotate(-2deg) scale(1.050)}#mail .u,#owl-says{display:inline-block;transition:transform .3s var(--spring)}
+.dup .under{transition:transform .3s var(--spring)}#copy:is(:hover,:focus-visible) .under{transform:translate(-5px,-4px)} /* the sheet under it slides out */
+.owl:is(:hover,:focus-visible) #owl-says{transform:rotate(-5deg) scale(1.150)}.owl .b{transition:stroke-width .15s}.owl:is(:hover,:focus-visible) .b{stroke-width:2.800px}
+
+/* The sticker: a vinyl one with a white edge. */
+.sticker{grid-area:cat;align-self:start;position:relative;z-index:0;display:block;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 2px 1px rgb(3 22 14/.4));-webkit-tap-highlight-color:transparent;transform-origin:50% 92%;transition:scale .35s var(--spring)}
+.sticker i{display:block;width:76px;aspect-ratio:473/560;background:0 0/100% 100% no-repeat;transform:rotate(4deg)}
+.sticker i+i{position:absolute;left:0;top:0}
+/* Pointing at it: the duck hops. The duck's white edge lies behind the cat, the duck itself in front, so at rest it is one sticker. */
+.sticker .cat{background-image:url(img/cat-hoodie.webp)}.sticker .duck{background-image:url(img/duck.webp)}.sticker .duck-edge{background-image:url(img/duck-edge.webp)}
+.sticker:hover :is(.duck,.duck-edge){animation:hop .75s cubic-bezier(.3,0,.4,1)}
+/* A click: he types (card.js). He grows, --force is 1 to 3; data-up says which paw is in the air. The near paw turns round its elbow, the far one goes up along the lid. */
+.sticker.typing{scale:calc(1.200 + .08*var(--force));filter:none} /* with its shadow the browser draws him coarse while he moves */
+.sticker .busy{visibility:hidden;transition:visibility 0s .1s}.typing .busy{visibility:visible;transition:none}
+.busy b{position:absolute;inset:0;background:0 0/100% 100% no-repeat;transition:transform .06s}
+.busy .behind{background-image:url(img/behind.webp)}.busy .laptop{background-image:url(img/laptop.webp)}.busy .far{background-image:url(img/paw-far.webp)}
+.busy .near{background-image:url(img/paw-near.webp);transform-origin:61.700% 70%}
+[data-up=near] .near{transform:rotate(calc(34deg + 4deg*var(--force)))}[data-up=far] .far{transform:translate(-3.200%,-8.800%)}
+.key{position:absolute;left:24%;top:46%;width:20px;height:20px;display:grid;place-items:center;font:700 12px/1 Bricolage,system-ui,sans-serif;color:var(--on-pop);background:var(--pop);border:2px solid #fff;border-radius:6px;pointer-events:none} .key::before{content:attr(data-key)} /* a sticker too: a key off his keyboard */
+.face,.says{isolation:isolate}.light{z-index:-1}
+
+/* The same cat on the back, near the line he types. On a phone he sits above the three logos. */
+.back .sticker{position:absolute;inset:auto 5px calc(100% + 166px) auto}.back .sticker i{width:44px}
+.back .sticker.typing{scale:1.100}
+.back .key{width:18px;height:18px;font-size:11px}
+
+@media (max-width:340px){.back .sticker i{width:35px}}
+
+.punch{display:block;text-wrap:balance} /* on lines of its own */
+
+/* Pushed up or down it turns over its top edge (card.js, setAxis). At rest both look the same. */
+.card[data-axis=x] .back{transform:rotateX(180deg) translateZ(1px)}
+
+/* The CV, tucked behind the card. Its top edge is the way in. */
+.slip{position:relative;width:calc(100% - 24px);max-width:800px;height:76px;margin:0 auto -18px;padding:4px 12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;color:#15201b;
+  border-radius:12px 12px 0 0;box-shadow:0 0 0 1px rgb(52 38 20/.07),0 -3px 16px rgb(52 38 20/.13);transition:transform .4s var(--spring);animation:peek .7s .75s var(--spring) backwards}
+.slip::after{content:"";position:absolute;inset:100% 0 auto;height:20px;background:inherit;border-radius:0 0 12px 12px;box-shadow:0 5px 12px -3px rgb(52 38 20/.3);clip-path:inset(0 -30px -30px)} /* so that no gap shows when it rises */
+.watch{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:17px;font-weight:700;letter-spacing:-.015em;text-decoration:none;white-space:nowrap}
+.hl{padding:3px 8px 4px;margin-left:-2px;color:var(--on-pop);background:var(--pop);border-radius:3px 7px 4px 8px/6px 3px 7px 4px}
+.watch svg{width:18px;fill:none;stroke:var(--pen-back);stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--spring)}
+.slip .plain{font-size:14px;white-space:nowrap}
+.slip:has(.watch:is(:focus-visible,:active)){transform:translateY(-9px)}
+.slip :focus-visible{outline-color:#15201b}
+.stamp{font:600 15px/1 Bricolage,system-ui,sans-serif;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--pop);color:var(--on-pop);cursor:pointer;white-space:nowrap}
+.plain{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;font-weight:500;cursor:pointer;text-decoration:underline 1px;text-underline-offset:4px;white-space:nowrap}
+.plain{background:linear-gradient(#ff876366,#ff876366) 0 60%/0 1.500em no-repeat;transition:background-size .3s}.plain:is(:hover,:focus-visible){background-size:100% 1.500em} /* the marker goes over it */
+.stamp{transition:transform .25s var(--spring),box-shadow .2s}.stamp:is(:hover,:focus-visible){transform:translateY(-2px);box-shadow:0 4px 0 #b9472a}.stamp:active{transform:translateY(1px);box-shadow:none}
+.words summary:is(:hover,:focus-visible){text-decoration:underline 1px;text-underline-offset:4px}.words summary::before{transition:transform .3s var(--spring)}.words summary:is(:hover,:focus-visible)::before{transform:translateX(-3px) scale(1.500)}
+@media (hover:hover){.slip:has(.watch:hover){transform:translateY(-9px)}.watch:hover svg{transform:translateY(-4px)}}
+
+/* Back: the photo as it was taken; notes are placed in % of it. On a phone it is as wide as the card and the text stands on a strip over its lower edge. */
+.print{position:absolute;inset:-14px 0 auto;aspect-ratio:712/895}
+.print img{width:100%;height:100%;display:block}
+.back .word,.back .turn{color:inherit}
+.note{position:absolute;font:30px/1 var(--hand);color:inherit;background:none;border:0;padding:0;text-align:center;white-space:nowrap}
+.note,.back .turn{color:var(--pen-back)!important}.note{color:#8a2208!important}.note .b{position:static;display:block;width:100%;height:11px;margin-top:4px;stroke:currentColor}
+.him{left:49%;width:46%;bottom:83%}
+.owl{left:13%;width:34%;bottom:68%;min-height:44px;cursor:pointer;display:flex;flex-direction:column;justify-content:end;align-items:center}
+.says{position:absolute;inset:auto 0 0;padding:11px 18px 10px;background:var(--back)}
+.says>p{font-size:17px;line-height:1.2;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.yet{visibility:hidden}
+.now-typing [aria-hidden]>:first-child::after{content:"";position:absolute;width:.09em;height:1em;margin:.1em 0 0 .06em;background:var(--pen-back)}
+.more p{font-size:13px;line-height:1.300;margin:4px 0 3px;text-wrap:pretty}
+/* Each logo stands light on a solid tile, so none of them lets the paper through. */
+.links a{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--pop);color:var(--on-pop);transition:transform .3s var(--spring);-webkit-tap-highlight-color:transparent}
+.links svg{width:24px;height:24px;fill:currentColor}.links a:is(:hover,:focus-visible){transform:rotate(-6deg) scale(1.100)}.links a:active{transform:scale(.92)}
+.end{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.credit{font-size:12.500px;line-height:1.25;max-width:172px;opacity:.86}
+.back :focus-visible{outline-color:var(--on-back)}
+.card.turned .note{animation:write .3s .55s backwards}
+
+/* The CV: the page rises out of the deck (the card, with the source on it). Then the deck sinks to a bar and the page is there to read. */
+.cv{--deck:clamp(230px,40svh,380px);position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:none;color:#15201b}
+.cv.read{--deck:var(--bar,64px)}
+.cv::backdrop{background:none}
+.away .stack{visibility:hidden;opacity:0}
+.room{position:absolute;inset:0 0 calc(var(--deck) - 10px);overflow:hidden;outline-offset:-4px}
+.read .room{overflow-y:auto;overscroll-behavior:contain;transition:bottom .55s cubic-bezier(.3,.8,.3,1)}
+.room:focus-visible{outline-color:var(--pen-back)}
+.gap{height:100%}.read .gap{height:24px}
+.page{position:relative;width:calc(100% - 2*var(--gutter) - 24px);max-width:800px;aspect-ratio:595.276/841.89;margin:0 auto;background:#fff;box-shadow:0 0 0 1px rgb(52 38 20/.07),0 3px 26px rgb(52 38 20/.16)}
+.page img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.words{display:none;width:calc(100% - 48px);max-width:800px;margin:12px auto 40px}
+.read .words{display:block}
+.words summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.words summary::before{content:"+";width:1.2em;color:var(--pen-back)}.words[open] summary::before{content:"\2212"}
+.words h3{font-size:18px;margin:20px 0 4px}.words p{margin:0 0 10px}.words ul{padding-left:20px;margin:0 0 16px}.words i{color:#4a5851}
+.deck{position:absolute;left:0;right:0;bottom:0;margin:auto;height:var(--deck);width:calc(100% - 2*var(--gutter));max-width:396px;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--paper);color:var(--ink);border-radius:var(--r) var(--r) 0 0;box-shadow:0 -2px 18px rgb(52 38 20/.24)}
+.deck::after{content:"";position:absolute;inset:0;border-top:3px solid var(--pop);border-radius:inherit;pointer-events:none}
+.read .deck{transition:height .55s cubic-bezier(.3,.8,.3,1)}
+.deck pre{flex:1;min-height:0;margin:0;padding:0 16px;overflow:hidden;font:12px/19px ui-monospace,Menlo,monospace;color:var(--ink-soft);margin-top:3px}
+.deck pre div{will-change:transform}.deck pre b{color:var(--pen);font-weight:400}
+.bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;padding:10px 16px;background:var(--paper)}
+.bar p{flex:1 1 100%;font-size:14px;line-height:1.35;color:var(--ink-soft);padding:0 0 4px}
+.bar .plain{font:500 14px/1 Bricolage,system-ui,sans-serif}.bar .stamp{font-size:14px;padding:0 13px;margin-left:auto}
+.cv:not(.read) .bar :is(#close-cv,#pdf),.read #skip{display:none}
+.read pre{flex:0 0 0}
+.deck :focus-visible{outline-color:var(--ink)}
+
+@keyframes land{from{transform:translateY(30px) rotate(-1.800deg);opacity:0}}
+@keyframes peek{from{transform:translateY(62px)}}
+@keyframes draw{from{clip-path:inset(-6px 50%)}to{clip-path:inset(-6px)}}
+@keyframes hop{25%{transform:translateY(-15%) rotate(-3deg)}50%{transform:rotate(5deg)}72%{transform:translateY(-6%) rotate(3deg)}}
+@keyframes flip{50%{transform:rotateY(180deg) scale(1.150)}to{transform:rotateY(360deg)}}
+@keyframes write{from{opacity:0}}
+@keyframes step-in{from{transform:translateY(14%)}}
+/* Once, at the start: word and tick, then the bracket from its tick outwards, the inner ones first. */
+.tag .b{animation:draw .6s calc(.5s + var(--turn)*.2s) cubic-bezier(.5,.1,.4,1) backwards}
+.tag .at{animation:write .25s calc(.35s + var(--turn)*.2s) backwards}
+.me{--turn:0}.ways{--turn:1}.website{--turn:2}.email{--turn:3}
+
+@media (max-width:359px){.watch svg{display:none}.slip{padding-inline:8px}.role{font-size:14px}.front{grid-template-columns:56px 1fr auto}.sticker i{width:62px}
+  .end{flex-wrap:wrap;gap:6px 0;justify-content:end}.credit{max-width:none!important;flex:0 0 100%}
+  .word,.or{font-size:24px}.two .word{padding:0 4px}.or{padding:0}.says>p{font-size:15.500px}}
+@media (max-width:759px){ /* a phone. The photo is a bit smaller, so my mouth and chin stay free. The links stand in the margin beside it. */
+  .back .print{top:clamp(-21px,102px - 28vw,-8px);right:54px}.links{position:absolute;right:5px;bottom:calc(100% + 6px);display:grid;gap:8px}
+}
+@media (max-width:359px){.back .print{top:0;right:76px}.links{right:16px}.back .note{font-size:24px}}
+@media (min-width:760px){
+  :root{--pad:34px;--gutter:24px;--r:36px}
+  .stack{width:min(100%,920px)}
+  /* The line takes two thirds of the width and stands in the middle. All else is in the corners. */
+  .front{padding:0;place-content:center;grid-template:"sign" auto/auto;min-height:max(57.700cqw,500px)}
+  .photo{position:absolute;left:32px;top:24px;width:64px}
+  .who{position:absolute;align-self:auto;left:110px;top:50px;width:clamp(178px,25cqw,232px)}
+  .role{font-size:16px}
+  .sticker{position:absolute;right:30px;top:26px}
+  .sticker i{width:min(108px,11.400cqw)}
+  .front .turn{position:absolute;right:34px;bottom:14px}
+  .sign{--tick:9px;--leg:14px;--air:4px;--nest:10px;--out:4px;font-size:calc(66cqw/var(--all))}
+  .word,.or{font-size:38px}.ways .word{padding:0 14px}.two :is(.word,.or){font-size:34px}.two{position:absolute;top:100%;left:0;right:0}
+  .me,.ways{--reach:.4}.website,.email{--reach:.08}
+  .turn{font-size:30px}.note{font-size:36px}
+  .print{position:relative;inset:auto;flex:none;height:100%}
+  .says{position:relative;inset:auto;min-width:0;display:flex;flex-direction:column;justify-content:space-between;flex:1;padding:40px 34px 24px 36px}
+  .end{flex-wrap:wrap}.says>p{font-size:clamp(34px,4.7vw,47px);line-height:1.06;letter-spacing:-.035em;text-wrap:wrap}
+  .more{margin:18px 0 auto}.more p{font-size:18px;line-height:1.400;margin:0 0 10px}.links{display:flex;gap:10px}.links svg{width:26px;height:26px}
+  .key{width:26px;height:26px;font-size:15px;border-radius:8px}
+  .back .sticker{inset:auto 34px 92px auto}.back .sticker i{width:min(94px,9.900cqw)}.back .key{width:26px;height:26px;font-size:15px}
+  .back{flex-direction:row;background:linear-gradient(#0000 60%,#3b332f 60%) 0 0/45% 100% no-repeat,var(--back)} /* dark under the dark corner of the photo: else a light line shows along the curve */
+  
+  .credit{font-size:14px;flex:0 0 190px;max-width:none}
+  .slip{height:84px;padding:4px 24px 18px}.watch{font-size:20px}.slip .plain{font-size:15px}
+  .deck{max-width:920px}.deck pre{padding:0 34px;font-size:14px;line-height:22px}
+  .bar{padding:10px 34px;flex-wrap:nowrap;gap:22px}.bar p{flex:1;padding:0;font-size:15px}.bar .plain,.bar .stamp{font-size:15px}.bar .stamp{margin:0}
+}
+@media (min-width:760px) and (max-width:899px){.back .bio{font-size:28px}.more{margin-top:10px}.more p{font-size:16px;margin-bottom:10px}.who{top:40px;width:160px}.role{font-size:15px}}
+@media (prefers-reduced-motion:reduce){.sticker.typing{scale:none}.typing .busy{visibility:hidden}*,*::before,*::after{animation:none!important;transition:none!important}.light{display:none}}

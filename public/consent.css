@@ -1,0 +1,42 @@
+/* The question about cookies (consent.js loads this file). A cookie sticker on the front of the card, on the line of "turn over"; pressed, a slip of paper unfolds under the card's lower edge. */
+.desk{min-height:calc(100svh + var(--more,0px));padding-bottom:calc(var(--gutter) + var(--more,0px))} /* room under the card; the card does not move */
+html:has(.desk.longer){height:auto} /* so that the light of the desk runs on over the longer page */
+.stack{isolation:isolate} /* the paper lies behind the card, not behind the page: else nobody can press it */
+
+/* The sticker, drawn as the cat's: a white vinyl edge. Its label is a white tag that slides behind it. It lies on the card, so it leans and turns with it. */
+.biscuit{grid-area:turn;justify-self:start;align-self:center;position:relative;z-index:1;height:44px;display:inline-flex;align-items:center;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 2px 1px rgb(3 22 14/.4));-webkit-tap-highlight-color:transparent}
+.biscuit svg{width:44px;flex:none;position:relative;z-index:1;rotate:-9deg;transition:rotate .5s var(--spring);animation:stick .5s var(--spring) backwards}
+.biscuit .edge{fill:#fff;stroke:#fff;stroke-width:11;stroke-linejoin:round}.biscuit .dough{fill:#dc9c5c}.biscuit .chip{fill:#5e2f1a}.biscuit .lit{fill:none;stroke:#f2c48f;stroke-width:4;stroke-linecap:round}
+.biscuit span{font:24px/1 var(--hand);color:var(--pen-back);background:#fff;padding:3px 11px 4px 16px;margin-left:-12px;border-radius:0 10px 10px 0}
+.biscuit:is(:hover,:focus-visible) svg{rotate:14deg}.biscuit[aria-expanded=true] svg{rotate:110deg}
+
+/* The paper */
+.question{position:absolute;z-index:-1;left:12px;right:12px;top:calc(100% - 14px);color:#15201b;outline-offset:3px}
+.question .paper{position:relative;padding:25px 8px 8px 12px;border-radius:0 0 12px 12px;box-shadow:0 0 0 1px rgb(52 38 20/.07),0 3px 16px rgb(52 38 20/.16);
+  background:linear-gradient(90deg,#0000 calc(50% - 12px),#34241412 50%,#ffffff80 50%,#0000 calc(50% + 10px)),var(--back); /* the crease */
+  display:grid;grid-template:"q a" auto "w w" auto "m m" auto "n n" auto "x x" auto/1fr auto;column-gap:8px;align-items:center;transform-origin:24px 0;animation:ask-unfold .7s cubic-bezier(.3,.8,.3,1) backwards}
+.question h2{grid-area:q;font-size:14px;line-height:1.25;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.question p{font-size:13px;line-height:1.4}
+.why{grid-area:w;margin-top:5px}
+.answers{grid-area:a;display:flex;gap:6px}
+/* yes and no: the same in all but the word */
+.answers button{position:relative;width:46px;height:42px;padding:0 0 2px;border:1.500px solid var(--pen-back);background:none;color:var(--pen-back);font:27px/1 var(--hand);cursor:pointer;border-radius:9px 14px 8px 13px/13px 8px 14px 9px;transition:background .15s,transform .25s var(--spring)}
+.answers button::after{content:"";position:absolute;inset:-3px} /* a little more to tap than you see */
+.answers button:is(:hover,:focus-visible){background:#ff876333;transform:rotate(-2deg) scale(1.040)}
+.answers [aria-pressed=true]{background:#ff876366}
+.question .plain{grid-area:m;justify-self:start;font-size:13px}
+.all{grid-area:x;padding-bottom:6px}.all p+p{margin-top:6px}
+.now{grid-area:n;font-weight:600;padding-bottom:6px}
+.question :focus-visible,.question:focus-visible{outline-color:#15201b}
+#cookies{display:block;font:inherit;font-weight:500;text-decoration:underline 1px;text-underline-offset:3px;border:0;background:none;cursor:pointer;padding:5px 10px 5px;margin:-3px 0 -5px -10px}
+#cookies:hover{text-decoration-thickness:2px}
+
+@media (min-width:760px){
+  .biscuit{position:absolute;left:30px;bottom:14px}.biscuit svg{width:52px}.biscuit span{font-size:27px;padding:4px 13px 5px 18px}
+  .question{left:36px;right:auto;width:min(610px,100% - 72px)}
+  .question .paper{padding:29px 16px 6px 18px;column-gap:18px;grid-template:"q a" auto "w a" auto "m a" auto "n n" auto "x x" auto/1fr auto}.answers{align-self:start}
+  .question h2{font-size:16px}.why{margin-top:3px}.answers button{width:58px;height:44px}
+}
+
+@keyframes ask-unfold{from{transform:perspective(900px) rotateY(-88deg)}}
+@keyframes stick{from{transform:scale(1.500) rotate(-30deg);opacity:0}}
