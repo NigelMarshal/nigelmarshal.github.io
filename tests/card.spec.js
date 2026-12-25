@@ -216,9 +216,57 @@ test('the CV opens, ends and closes', async ({ page }) => {
 
 test('the CV does not answer: after five seconds the PDF opens', async ({ page, context }) => {
   await context.route(CV + 'cv-data.js', () => {}); // never answered
+  let asked = 0;
+  let askedAt;
+  await context.route(CV + 'cv.pdf', route => {
+    asked++;
+    askedAt = Date.now();
+    setTimeout(() => route.fallback().catch(() => {}), 1500); // asked for again: the first one is gone
+  });
+  // Playwright cannot look at a page that is on its way out, so the page notes itself when the button last said so.
+  await context.addInitScript(() =>
+    setInterval(() => {
+      const wait = document.querySelector('.watch .wait');
+      if (wait && getComputedStyle(wait).visibility === 'visible') sessionStorage.setItem('last seen', Date.now());
+    }, 50),
+  );
   await openCard(page);
-  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  const watch = page.getByRole('link', { name: 'Watch my CV build' });
+  await watch.click();
+  await watch.click(); // a second press while it waits changes nothing
   await expect(page).toHaveURL(CV + 'cv.pdf', { timeout: 9000 });
+  expect(asked).toBe(1);
+  await openCard(page);
+  const lastSeen = await page.evaluate(() => Number(sessionStorage.getItem('last seen')));
+  expect(lastSeen - askedAt).toBeGreaterThan(700); // it still said so while the PDF was on its way
+});
+
+test('the CV is slow: the button says so until it opens', async ({ page, context }) => {
+  // Answered before: else the question about cookies is read out at the same place.
+  await context.addInitScript(() => localStorage.setItem('cookies-answer', JSON.stringify({ yes: false, at: Date.now() })));
+  await context.route(CV + 'cv-data.js', route => setTimeout(() => route.fallback(), 2500));
+  await openCard(page);
+  const wait = page.getByText('getting my CV…');
+  await expect(wait).toBeHidden();
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await expect(wait).toBeVisible({ timeout: 2000 });
+  await expect(page.locator('#news')).toHaveText('Getting my CV.');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await page.getByRole('button', { name: 'Back to the card' }).click();
+  await expect(wait).toBeHidden();
+  await expect(page.locator('#news')).toBeEmpty();
+});
+
+test('a browser that does not know :has() turns the card too', async ({ page, context }) => {
+  // It drops each rule with a word it does not know, as every browser does with this made-up one.
+  await context.route('**/card.css', async route => {
+    const css = await (await route.fetch()).text();
+    await route.fulfill({ contentType: 'text/css', body: css.replaceAll(':has(', ':made-up(') });
+  });
+  await openCard(page);
+  await turnOver(page);
+  await expect(page.locator('#back')).toBeVisible();
+  await expect(page.locator('#front')).toBeHidden();
 });
 
 test('the CV comes half: the PDF opens without the five seconds', async ({ page, context }) => {
