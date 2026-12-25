@@ -217,16 +217,18 @@ test('the CV opens, ends and closes', async ({ page }) => {
 test('the CV does not answer: after five seconds the PDF opens', async ({ page, context }) => {
   await context.route(CV + 'cv-data.js', () => {}); // never answered
   let asked = 0;
+  let askedAt;
   await context.route(CV + 'cv.pdf', route => {
     asked++;
+    askedAt = Date.now();
     setTimeout(() => route.fallback().catch(() => {}), 1500); // asked for again: the first one is gone
   });
-  // Playwright cannot look at a page that is on its way out, so the page notes it itself.
+  // Playwright cannot look at a page that is on its way out, so the page notes itself when the button last said so.
   await context.addInitScript(() =>
-    addEventListener('pagehide', () => {
+    setInterval(() => {
       const wait = document.querySelector('.watch .wait');
-      if (wait) sessionStorage.setItem('at the end', getComputedStyle(wait).visibility);
-    }),
+      if (wait && getComputedStyle(wait).visibility === 'visible') sessionStorage.setItem('last seen', Date.now());
+    }, 50),
   );
   await openCard(page);
   const watch = page.getByRole('link', { name: 'Watch my CV build' });
@@ -235,7 +237,8 @@ test('the CV does not answer: after five seconds the PDF opens', async ({ page, 
   await expect(page).toHaveURL(CV + 'cv.pdf', { timeout: 9000 });
   expect(asked).toBe(1);
   await openCard(page);
-  expect(await page.evaluate(() => sessionStorage.getItem('at the end'))).toBe('visible'); // the button said so until the PDF was there
+  const lastSeen = await page.evaluate(() => Number(sessionStorage.getItem('last seen')));
+  expect(lastSeen - askedAt).toBeGreaterThan(700); // it still said so while the PDF was on its way
 });
 
 test('the CV is slow: the button says so until it opens', async ({ page, context }) => {
