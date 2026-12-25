@@ -7,4 +7,4 @@ npm ci
 npm run dev
 ```
 
-The CV on it is written in LaTeX in [its own repo](https://github.com/NigelMarshal/NigelMarshal-CV). A push there makes it again and puts it at [www.nigelmarshal.com/NigelMarshal-CV/](https://www.nigelmarshal.com/NigelMarshal-CV/cv.pdf), where this site takes it from. So there is nothing to do here when it changes.
+The CV on it is written in LaTeX in [its own repo](https://github.com/NigelMarshal/NigelMarshal-CV). This site takes it from where that repo puts it online: [cv.pdf](https://www.nigelmarshal.com/NigelMarshal-CV/cv.pdf).
