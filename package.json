@@ -6,7 +6,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "astro build && playwright test tests"
+    "test": "astro build && playwright test --project=chromium"
   },
   "engines": {
     "node": ">=22.23.4"
@@ -15,6 +15,7 @@
     "astro": "^7.5.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1"
   },
   "overrides": {

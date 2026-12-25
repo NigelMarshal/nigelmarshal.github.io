@@ -1,0 +1,10 @@
+---
+// The sticker: a click and the cat types (card.js). "busy" holds the parts that move, cut out of the same drawing; they show only while he types.
+const { label, ...button } = Astro.props;
+---
+<button class="sticker" type="button" aria-label={label} {...button}>
+  <i class="duck-edge"></i>
+  <i class="cat"></i>
+  <i class="busy"><b class="behind"></b><b class="laptop"></b><b class="far"></b><b class="near"></b></i>
+  <i class="duck"></i>
+</button>

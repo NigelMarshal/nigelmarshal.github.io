@@ -5,24 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Page not found | Nigel Marshal</title>
     <link rel="icon" href="/favicon.png" />
+    <link rel="stylesheet" href="/card.css" />
   </head>
   <body>
-    <main>
-      <h1>Page not found</h1>
-      <p><a href="/">Go to the home page</a></p>
+    <main class="desk">
+      <div class="face lost">
+        <h1>Page not found</h1>
+        <a class="turn" href="/"><span class="u">Go to the home page</span></a>
+      </div>
     </main>
   </body>
 </html>
 
 <style>
-  body {
-    margin: 0;
-    padding: 2rem;
-    background: #14573f;
-    color: #f8f6ea;
-    font: 1.125rem/1.5 system-ui, sans-serif;
-  }
-  a {
-    color: inherit;
+  .lost {
+    width: min(100%, 420px);
+    padding: 34px;
+    background: var(--paper);
   }
 </style>

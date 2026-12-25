@@ -1,42 +1,133 @@
+---
+import CardBack from '../components/CardBack.astro';
+import TypingCat from '../components/TypingCat.astro';
+
+const title = 'Nigel Marshal | Frontend Engineer';
+const description = 'Frontend engineer, building for the web since 2015.';
+---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nigel Marshal | Frontend Engineer</title>
-    <meta name="description" content="Frontend engineer, building for the web since 2015." />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content="https://www.nigelmarshal.com/" />
+    <meta property="og:image" content="https://www.nigelmarshal.com/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://www.nigelmarshal.com/" />
     <link rel="icon" href="/favicon.png" />
+    <link rel="stylesheet" href="/card.css" />
   </head>
   <body>
-    <main>
-      <h1>Nigel Marshal</h1>
-      <p>Frontend engineer. I’ve been making websites since 2015.</p>
-      <ul>
-        <li><a href="mailto:nigelmarshal@gmail.com">email</a></li>
-        <li><a href="https://github.com/NigelMarshal">GitHub</a></li>
-        <li><a href="https://www.linkedin.com/in/nigelmarshal/">LinkedIn</a></li>
-        <li><a href="https://www.nigelmarshal.com/NigelMarshal-CV/cv.pdf">My CV</a></li>
-      </ul>
+    <main class="desk">
+      <h1 class="sr">Nigel Marshal</h1>
+      <div class="stack">
+        <div class="slip" id="slip">
+          <a class="watch" id="open-cv" href="https://www.nigelmarshal.com/NigelMarshal-CV/cv.pdf"><span class="hl">Watch my CV build</span><svg viewBox="0 0 22 28" aria-hidden="true"><path d="M10.500 26C12.600 18.500 9.800 11 11.300 3.200M4 10.600C6.800 8.400 9.200 5.700 11.200 2.600C13 5.800 15.300 8.200 18.300 10.100"/></svg></a>
+          <a class="plain" href="https://www.nigelmarshal.com/NigelMarshal-CV/cv.pdf" download="Nigel-Marshal-CV.pdf">or the PDF</a>
+        </div>
+        <div class="hold" id="hold">
+          <div class="card" id="card">
+            <section class="face front" id="front" aria-label="Business card, front">
+              <div class="light" aria-hidden="true"><i></i></div>
+              <a class="photo" id="photo" href="#back" aria-label="Turn the card over to see the photo large">
+                <img src="/img/cut-small.webp" width="372" height="468" fetchpriority="high" alt="Nigel Marshal with an owl on his shoulder">
+              </a>
+              <div class="who">
+                <p class="role">Frontend engineer. I’ve been making websites since 2015.</p>
+              </div>
+
+              <TypingCat id="cat" label="Make the cat type" disabled />
+
+              {/* One line, and a bracket on each part of it with a word at its tick. Pointing at a word folds the end of the line away and unfolds a picture of where it goes; a click unfolds the address. strip.js moves the paper. */}
+              <svg hidden>
+                <symbol id="mail-logo" viewBox="0 0 24 24"><path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.730L12 16.640l-6.545-4.910v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.640 12 9.548l6.545-4.910 1.528-1.145C21.690 2.280 24 3.434 24 5.457z"/></symbol>
+                <symbol id="in-logo" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z"/></symbol>
+                <symbol id="letter-logo" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2.400 3.500H21.600A2.400 2.400 0 0 1 24 5.900V18.100A2.400 2.400 0 0 1 21.600 20.500H2.400A2.400 2.400 0 0 1 0 18.100V5.900A2.400 2.400 0 0 1 2.400 3.500ZM2.300 6.200V8.900L12 15.300L21.700 8.900V6.200L12 12.600Z"/></symbol>
+                <symbol id="web-logo" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2.600 1.800H21.400A2.600 2.600 0 0 1 24 4.400V19.600A2.600 2.600 0 0 1 21.400 22.200H2.600A2.600 2.600 0 0 1 0 19.600V4.400A2.600 2.600 0 0 1 2.600 1.800M2.300 8.200V19.100A.8.8 0 0 0 3.100 19.900H20.900A.8.8 0 0 0 21.700 19.100V8.200ZM3.900 3.800a1.200 1.200 0 1 0 .01 0M7.700 3.800a1.200 1.200 0 1 0 .01 0M11.500 3.800a1.200 1.200 0 1 0 .01 0"/><path d="M9.300 10.100L17.200 13.700L13.900 14.700L12.700 18Z"/></symbol>
+                <symbol id="gh-logo" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+                <symbol id="li-logo" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></symbol>
+              </svg>
+              <div class="sign" id="sign">
+                <div class="tag website">
+                  <svg class="b" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0H0V100M50 0H100V100"/></svg>
+                  <div class="at"><a class="word swap" id="site" href="https://nigelmarshal.com/"><span class="ask u">website</span><span class="did" aria-hidden="true">here!</span></a></div>
+                </div>
+                <div class="tag me">
+                  <svg class="b" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0H0V100M50 0H100V100"/></svg>
+                  <div class="at"><a class="word" id="me" href="#back"><span class="u">me</span><span class="sr"> (turns the card over)</span></a></div>
+                </div>
+                <p class="line" id="line" aria-hidden="true">
+                  <span class="piece name"><span class="flat">nigelmarshal</span></span>
+                  <span class="piece com"><span class="flat">.com</span></span>
+                  <span class="piece gmail"><span class="flat">@gmail</span></span>
+                  <span class="piece hub"><span class="flat">github.com/</span></span>
+                  <span class="piece inn"><span class="flat">linkedin.com/in/</span></span>
+                  <span class="piece logo mail"><span class="flat"><svg viewBox="0 0 24 24"><use href="#mail-logo"/></svg></span></span>
+                  <span class="piece logo web"><span class="flat"><svg viewBox="0 0 24 24"><use href="#web-logo"/></svg></span></span>
+                  <span class="piece logo gh"><span class="flat"><svg viewBox="0 0 24 24"><use href="#gh-logo"/></svg></span></span>
+                  <span class="piece logo li"><span class="flat"><svg viewBox="0 0 24 24"><use href="#li-logo"/></svg></span></span>
+                  <span class="piece logo nigel"><span class="flat"><img src="/img/cut-small.webp" width="372" height="468" alt=""></span></span>
+                </p>
+                <div class="tag ways">
+                  <svg class="b" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 100H0V0M50 100H100V0"/></svg>
+                  <div class="at">
+                    <a class="word" id="github" href="https://github.com/NigelMarshal" target="_blank" rel="noopener"><span class="u">GitHub</span><span class="sr"> (opens in a new tab)</span></a>
+                    <a class="word" id="linkedin" href="https://www.linkedin.com/in/nigelmarshal/" target="_blank" rel="noopener"><span class="u">LinkedIn</span><span class="sr"> (opens in a new tab)</span></a>
+                  </div>
+                </div>
+                <div class="tag email">
+                  <svg class="b" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 100H0V0M50 100H100V0"/></svg>
+                  <div class="at">
+                    <button class="word" id="email" type="button" aria-expanded="false" aria-controls="two" hidden><span class="u">email</span></button>
+                    <a class="word" id="email-link" href="mailto:nigelmarshal@gmail.com"><span class="u">email</span></a>
+                  </div>
+                </div>
+                <div class="two">
+                  <p class="or" id="opened" hidden>opened in a new tab</p>
+                  <div id="two" hidden>
+                    <a class="word" id="mail" href="mailto:nigelmarshal@gmail.com"><span class="u">write to me</span><span class="sr"> nigelmarshal@gmail.com</span></a>
+                    <span class="or">or</span>
+                    <button class="word" id="copy" type="button"><svg class="dup" viewBox="0 0 40 34"><path d="M13.500 9.500C19 9 26 9.400 32 9.200C32.400 16 31.700 24 32.200 32C26 31.600 19 32.200 13.300 31.800C13.700 24 13 17 13.500 9.500"/><path class="under" d="M9.500 25.500H7.600C7.900 18 7.300 10 7.700 2.600C13 2.200 20 2.700 26 2.400V5.200"/><path class="tick" d="M17.500 20.500L21.500 25C23.500 21 26 17.500 29 14.500"/></svg><span class="swap"><span class="ask u">copy it</span><span class="did" aria-hidden="true">copied!</span></span></button>
+                  </div>
+                </div>
+              </div>
+              <a class="turn" id="turn" href="#back"><span class="u">turn over</span><svg viewBox="0 0 28 22" aria-hidden="true"><path d="M2.500 15.500C6 5.500 17 3 23.600 11.600M24.600 4.200C24.300 7 24.200 9.600 23.900 12.300C21.400 12 19.300 11.500 16.800 10.700"/></svg></a>
+            </section>
+
+            <CardBack />
+          </div>
+        </div>
+      </div>
+      <p class="sr" id="news" role="status"></p>
     </main>
+
+    {/* The CV. The room holds the page, the deck is the card with the source on it. The page rises out of the deck's top edge. */}
+    <dialog class="cv" id="cv" aria-label="My CV">
+      <div class="room" id="room" tabindex="0" role="region" aria-label="My CV, the page">
+        <div class="gap" id="gap"></div>
+        <div class="page" id="page"><img id="page-img" alt="My CV, one page. The same words are in the text under it." width="595" height="842"></div>
+        <details class="words" id="words"><summary>Read it as text</summary></details>
+      </div>
+      <div class="deck" id="deck">
+        <pre id="source" aria-hidden="true"></pre>
+        <div class="bar">
+          <p id="status" role="status"></p>
+          <button class="stamp" id="skip" type="button">Skip</button>
+          <a class="plain" id="pdf" href="https://www.nigelmarshal.com/NigelMarshal-CV/cv.pdf" download="Nigel-Marshal-CV.pdf">Download PDF</a>
+          <button class="stamp" id="close-cv" type="button">Back to the card</button>
+        </div>
+      </div>
+    </dialog>
+
+    {/* Plain scripts, in this order: card.js needs strip.js, consent.js starts measure.js. That one is first, so it also hears what breaks in the others. */}
+    <script is:inline src="/measure.js"></script>
+    <script is:inline src="/strip.js"></script>
+    <script is:inline src="/card.js"></script>
+    <script is:inline src="/cv/replay.js"></script>
+    <script is:inline src="/consent.js"></script>
   </body>
 </html>
-
-<style>
-  body {
-    margin: 0;
-    padding: 2rem;
-    background: #14573f;
-    color: #f8f6ea;
-    font: 1.125rem/1.5 system-ui, sans-serif;
-  }
-  ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-    padding: 0;
-    list-style: none;
-  }
-  a {
-    color: inherit;
-  }
-</style>

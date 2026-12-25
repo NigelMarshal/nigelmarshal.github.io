@@ -1,0 +1,199 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import { answerWithMadeUpCv } from './made-up-cv.js';
+
+const HOME = 'https://www.nigelmarshal.com/'; // the page asks for Google only at its real address
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.pdf': 'application/pdf' };
+
+// No name is looked up: what the test does not answer fails, so nothing reaches Google.
+test.use({ launchOptions: { args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost'] } });
+
+// Stands in for Google's script: takes the queue of the page, sets the two cookies and sends each event.
+function standIn() {
+  const ID = 'G-4SG0CCLV8Q';
+  const send = (name, fields) => {
+    if (window['ga-disable-' + ID]) return;
+    for (const cookie of ['_ga', '_ga_4SG0CCLV8Q']) document.cookie = cookie + '=1;path=/;domain=.nigelmarshal.com';
+    fetch('https://www.google-analytics.com/g/collect?' + new URLSearchParams({ event: name, ...fields }), { mode: 'no-cors' });
+  };
+  const take = ([command, name, fields = {}]) => {
+    if (command === 'config') send('page_view');
+    if (command === 'event') send(name, fields);
+  };
+  window.dataLayer.forEach(take);
+  window.dataLayer.push = take;
+}
+
+let errors, asked, google;
+test.beforeEach(async ({ context }) => {
+  errors = [];
+  asked = []; // every address the page asked for
+  google = { blocked: false };
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    asked.push(url);
+    if (url.hostname === 'www.nigelmarshal.com') {
+      const path = url.pathname === '/' ? '/index.html' : url.pathname;
+      return route.fulfill({ contentType: TYPES[extname(path)] ?? 'application/octet-stream', body: readFileSync(join('dist', path)) });
+    }
+    if (!/google/.test(url.hostname)) return route.fulfill({ contentType: 'text/html', body: 'there' });
+    if (google.blocked) return route.abort('blockedbyclient');
+    return route.fulfill({ contentType: 'text/javascript', body: url.pathname === '/gtag/js' ? `(${standIn})()` : '' });
+  });
+  await answerWithMadeUpCv(context);
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+const toGoogle = () => asked.filter(url => /google/.test(url.hostname)).map(String);
+const events = name =>
+  asked
+    .filter(url => url.pathname === '/g/collect')
+    .map(url => Object.fromEntries(url.searchParams))
+    .filter(({ event }) => !name || event === name);
+const names = () => events().map(({ event }) => event);
+const googleCookies = async context => (await context.cookies()).map(({ name }) => name).filter(name => name.startsWith('_g'));
+
+const open = async context => {
+  const page = await context.newPage();
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(HOME);
+  return page;
+};
+const answer = async (page, word) => {
+  await page.getByRole('button', { name: 'cookies?' }).click();
+  await page.getByRole('button', { name: word, exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Cookies' })).toBeHidden();
+};
+const saidYesBefore = context => context.addInitScript(() => localStorage.setItem('cookies-answer', JSON.stringify({ yes: true, at: Date.now() })));
+// The browser of a test never hides a page, so the page is told that it is hidden.
+const hide = page =>
+  page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  });
+const longEnough = page => page.waitForTimeout(3500); // Google's script is asked for within 3 s
+
+test('no answer and no: nothing goes to Google', async ({ context }) => {
+  const page = await open(context);
+  await page.getByRole('button', { name: 'email' }).click();
+  await longEnough(page);
+  expect(toGoogle(), 'no answer').toEqual([]);
+
+  await answer(page, 'no');
+  await page.getByRole('button', { name: 'email' }).click();
+  await page.reload();
+  await longEnough(page);
+  expect(toGoogle(), 'no').toEqual([]);
+  expect(asked.filter(url => /web-vitals/.test(url.pathname))).toEqual([]);
+  expect(await context.cookies()).toEqual([]);
+  await expect(page.getByRole('button', { name: 'cookies?' })).toBeHidden();
+});
+
+test('yes: one page view, then one event for each click', async ({ context }) => {
+  const page = await open(context);
+  await page.getByRole('button', { name: 'email' }).click();
+  await answer(page, 'yes');
+  await expect.poll(names, 'the click before the yes is not sent').toEqual(['page_view']);
+  expect(await googleCookies(context)).toEqual(['_ga', '_ga_4SG0CCLV8Q']);
+
+  await page.getByRole('link', { name: 'write to me' }).click();
+  await page.getByRole('link', { name: 'GitHub' }).click();
+  await page.bringToFront();
+  await page.getByRole('link', { name: 'turn over', exact: true }).click();
+  await expect.poll(names).toEqual(['page_view', 'email_write', 'profile_click', 'card_turn']);
+  expect(events('profile_click')).toEqual([{ event: 'profile_click', network: 'github' }]);
+});
+
+test('yes on an earlier visit: counted once, not asked again', async ({ context }) => {
+  await saidYesBefore(context);
+  const page = await open(context);
+  await longEnough(page);
+  expect(names()).toEqual(['page_view']);
+  await expect(page.getByRole('button', { name: 'cookies?' })).toBeHidden();
+});
+
+test('from yes back to no: the cookies are gone and nothing more is sent', async ({ context }) => {
+  const page = await open(context);
+  await answer(page, 'yes');
+  await expect.poll(() => googleCookies(context)).toHaveLength(2);
+
+  await page.getByRole('link', { name: 'turn over', exact: true }).click();
+  await page.getByRole('button', { name: 'cookies', exact: true }).click();
+  await expect.poll(names).toEqual(['page_view', 'card_turn']);
+  const before = toGoogle().length;
+  await page.getByRole('button', { name: 'no', exact: true }).click();
+  expect(await googleCookies(context)).toEqual([]);
+
+  await page.getByRole('button', { name: 'not me' }).click();
+  await page.reload();
+  await longEnough(page);
+  expect(toGoogle()).toHaveLength(before);
+  expect(await googleCookies(context)).toEqual([]);
+});
+
+test('a page that the back button brings back takes the answer of now', async ({ context }) => {
+  const page = await open(context);
+  await answer(page, 'yes');
+  await expect.poll(names).toEqual(['page_view']);
+  // The browser of a test keeps no page whole, so the page is told that it was put away and is back.
+  await page.evaluate(() => {
+    localStorage.setItem('cookies-answer', JSON.stringify({ yes: false, at: Date.now() }));
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await page.getByRole('button', { name: 'email' }).click();
+  await page.waitForTimeout(1000);
+  expect(names()).toEqual(['page_view']);
+  expect(await googleCookies(context)).toEqual([]);
+});
+
+test('Google blocked: everything on the card works', async ({ context }) => {
+  google.blocked = true;
+  const page = await open(context);
+  await answer(page, 'yes');
+  await expect.poll(toGoogle).toHaveLength(1);
+  for (const name of ['GitHub', 'LinkedIn']) {
+    const [tab] = await Promise.all([context.waitForEvent('page'), page.getByRole('link', { name }).click()]);
+    await expect(tab).toHaveURL(new RegExp(name, 'i'));
+    await tab.close();
+  }
+  await page.getByRole('button', { name: 'email' }).click();
+  await expect(page.getByRole('link', { name: 'write to me' })).toBeVisible();
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByRole('button', { name: 'Back to the card' })).toBeVisible();
+});
+
+test('how long the CV was open', async ({ context }) => {
+  const page = await open(context);
+  await answer(page, 'yes');
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await expect(page.getByRole('dialog', { name: 'My CV' })).toBeVisible();
+  await page.waitForTimeout(3000);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => events('cv_close')).toHaveLength(1);
+  const seconds = Number(events('cv_close')[0].seconds);
+  expect(seconds).toBeGreaterThanOrEqual(3);
+  expect(seconds).toBeLessThan(8);
+});
+
+test('how fast the page is, once it is put away', async ({ context }) => {
+  await saidYesBefore(context);
+  const page = await open(context);
+  await longEnough(page);
+  await page.getByRole('button', { name: 'email' }).click();
+  await page.waitForTimeout(500);
+  await hide(page);
+  await expect.poll(() => events('page_speed').map(({ metric }) => metric).sort()).toEqual(['CLS', 'INP', 'LCP']);
+});
+
+test('an error in one of my files, without what was in quotes', async ({ context }) => {
+  await context.route('**/broken.js', route => route.fulfill({ contentType: 'text/javascript', body: `throw new Error('no "secret" here')` }));
+  await saidYesBefore(context);
+  const page = await open(context);
+  await longEnough(page);
+  await page.addScriptTag({ url: '/broken.js' });
+  await expect.poll(() => events('page_error')).toEqual([{ event: 'page_error', message: 'broken.js:1 Error: no … here' }]);
+  errors = []; // the one that this test made
+});

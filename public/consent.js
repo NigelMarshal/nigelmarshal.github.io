@@ -1,0 +1,114 @@
+// May I count your visit? This file holds the question, the answer and the counter behind it: Google Analytics, only after a yes.
+// Without this file nothing is counted and all else works: the other files call window.track?.(…).
+(()=>{
+const $=id=>document.getElementById(id);
+const ID='G-4SG0CCLV8Q',KEY='cookies-answer',DAYS=182; // the answer is kept six months, a yes as long as a no; then the question comes again
+const real=/^(www\.)?nigelmarshal\.com$/.test(location.hostname); // anywhere else nothing of Google is ever loaded
+
+/* The answer: {yes, at}, or null while there is none. Kept in localStorage, not in a cookie; when that is not available it holds for this page only. */
+const read=()=>{try{const a=JSON.parse(localStorage.getItem(KEY));return typeof a?.yes==='boolean'&&Math.abs(Date.now()-a.at)<DAYS*864e5?a:null}catch{return null}};
+const keep=a=>{answer=a;try{a?localStorage.setItem(KEY,JSON.stringify(a)):localStorage.removeItem(KEY)}catch{}};
+let answer=read();
+
+/* The counter. */
+let ready=false,asked=false; // the queue is set up; the script is asked for
+function gtag(){window.dataLayer.push(arguments)}
+const start=()=>{
+  window['ga-disable-'+ID]=false;
+  if(ready)return;
+  ready=true;
+  if(!real)return;
+  window.dataLayer=window.dataLayer||[];
+  gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+  gtag('js',new Date());
+  gtag('config',ID,{allow_google_signals:false,allow_ad_personalization_signals:false,cookie_expires:DAYS*86400,cookie_update:false}); // this sends the page view
+};
+const load=()=>{
+  if(!real||asked||!answer?.yes)return;
+  asked=true;const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+ID;document.head.append(s);
+};
+// Google's cookies, for each domain they can stand on: this host, and each one above it, with and without the dot.
+const wipe=()=>{
+  const at=location.hostname.split('.'),on=[''];for(let i=0;i<at.length-1;i++){const d=at.slice(i).join('.');on.push(';domain='+d,';domain=.'+d)}
+  for(const c of document.cookie.split('; ')){const n=c.split('=')[0];if(/^_ga(_|$)/.test(n))for(const d of on)document.cookie=n+'=;path=/;max-age=0'+d}
+};
+const stop=()=>{window['ga-disable-'+ID]=true;window.measureFrom?.(Infinity);wipe()};
+const begin=()=>{start();window.measureFrom?.(performance.now());load()}; // a yes in this visit: measure.js counts from now on
+window.track=(name,fields={})=>{if(real&&answer?.yes)gtag('event',name,fields)}; // before a yes: not kept, so it cannot be sent later
+
+if(answer?.yes){ // said yes on an earlier visit: after the page is there, when the browser has a moment
+  start();window.measureFrom?.(0);const soon=()=>window.requestIdleCallback?requestIdleCallback(load,{timeout:3000}):setTimeout(load,800);
+  document.readyState==='complete'?soon():addEventListener('load',soon);
+}else stop(); // also clears what the old site or an answer that ran out left behind
+const readAgain=()=>{answer=read();answer?.yes?begin():stop()};
+addEventListener('storage',e=>{if(e.key===KEY||e.key===null)readAgain()}); // answered in another tab
+addEventListener('pageshow',e=>{if(e.persisted)readAgain()}); // the back button brought this page back as it was: a page that is put away hears nothing of an answer given meanwhile
+
+/* The question. A cookie sticker lies on the front of the card, on the line of "turn over"; pressed, it unfolds a slip of paper under the card. The back has a link to the same paper. */
+const COOKIE='<svg viewBox="0 0 100 100" aria-hidden="true"><path class="edge" d="M66 15.600A38 38 0 1 0 87.900 46.700A9.500 9.500 0 0 1 73.500 42A9.500 9.500 0 0 1 62.500 30.500A9.500 9.500 0 0 1 66 15.600Z"/><path class="dough" d="M66 15.600A38 38 0 1 0 87.900 46.700A9.500 9.500 0 0 1 73.500 42A9.500 9.500 0 0 1 62.500 30.500A9.500 9.500 0 0 1 66 15.600Z"/><path class="lit" d="M22 47C23 35 31 25 43 21.500"/><path class="chip" d="M41 31c4-2 8 0 8 4s-4 6-8 4-4-6 0-8ZM29 51c3-3 8-2 9 2s-3 7-7 6-5-5-2-8ZM56 48c4-2 9 1 8 5s-6 6-9 3-3-6 1-8ZM45 67c3-3 8-1 8 3s-5 6-8 4-3-5 0-7ZM68 64c3-2 7 0 7 3s-4 5-7 4-3-5 0-7Z"/></svg>';
+const card=$('card'),desk=document.querySelector('.desk'),stack=document.querySelector('.stack'),link=$('cookies'),still=matchMedia('(prefers-reduced-motion: reduce)');
+const box=document.createElement('section');box.className='question';box.id='ask';box.tabIndex=-1;box.hidden=true;box.setAttribute('aria-label','Cookies');
+box.innerHTML=`<div class="paper" id="ask-paper">
+  <h2>May I count you with Google Analytics cookies?</h2>
+  <p class="why">I’d see how many people come and which links and buttons they press.</p>
+  <div class="answers"><button type="button" data-yes="1" aria-pressed="false">yes</button><button type="button" data-yes="" aria-pressed="false">no</button></div>
+  <button class="plain" id="ask-more" type="button" aria-expanded="false" aria-controls="ask-all">what exactly?</button>
+  <div class="all" id="ask-all" hidden>
+    <p><b>Yes:</b> Google Analytics puts cookies in your browser, for six months. I see the page you came from, your kind of browser and device, roughly where you are and what you press: email, GitHub, LinkedIn, the CV, the card, the owl, the cat. Also how long my CV is open, how fast the page is and errors on it. Google keeps that for 14 months.</p>
+    <p><b>No:</b> nothing of Google is loaded.</p>
+    <p>Your browser keeps the answer for six months, then I ask again. To change it: “cookies” on the back of the card.</p>
+  </div>
+  <p class="now" id="ask-now"></p>
+</div>`;
+stack.append(box);
+const biscuit=document.createElement('button');biscuit.className='biscuit';biscuit.id='biscuit';biscuit.type='button';biscuit.hidden=true;biscuit.setAttribute('aria-expanded',false);biscuit.setAttribute('aria-controls','ask');biscuit.setAttribute('aria-label','cookies? May I count your visit');
+biscuit.innerHTML=COOKIE+'<span>cookies?</span>';$('turn').before(biscuit);
+const more=$('ask-more'),answers=[...box.querySelectorAll('[data-yes]')];
+let opener=null,leaving=null;
+
+// The page gets longer when the paper needs room under the card. The card stays where it is: the desk grows by the same amount in its padding.
+let extra=0;
+const fit=()=>{
+  const low=box.hidden?0:Math.max(...[...box.children].filter(e=>e.offsetHeight).map(e=>e.offsetTop+e.offsetHeight));
+  extra=low?Math.max(0,Math.ceil(stack.offsetTop+box.offsetTop+low+14-(desk.offsetTop+desk.offsetHeight-extra))):0;
+  desk.style.setProperty('--more',extra+'px');desk.classList.toggle('longer',extra>0);
+};
+addEventListener('resize',fit);
+const mark=()=>{for(const b of answers)b.setAttribute('aria-pressed',!!answer&&!!b.dataset.yes===answer.yes);
+  $('ask-now').textContent=answer?`Your answer now: ${answer.yes?'yes':'no'}, since ${new Date(answer.at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}.`:'';$('ask-now').hidden=!answer};
+const all=on=>{$('ask-all').hidden=!on;more.setAttribute('aria-expanded',on)};
+const seen=()=>box.scrollIntoView({block:'nearest',behavior:still.matches?'auto':'smooth'});
+// by: what opened it, the sticker or the link on the back. The focus goes there again when the paper is put away.
+const unfold=by=>{leaving?.cancel();leaving=null;opener=by;mark();all(false);box.hidden=false;biscuit.setAttribute('aria-expanded',true);fit();box.focus({preventScroll:true});seen()};
+const away=()=>{
+  biscuit.setAttribute('aria-expanded',false);
+  const back=card.classList.contains('turned');
+  if(box.contains(document.activeElement))(back?$(opener===link?'cookies':'turn-back'):opener===biscuit&&!answer?biscuit:$('turn')).focus({preventScroll:true}); // never to the start of the page
+  opener=null;const end=()=>{leaving=null;box.hidden=true;if(answer)biscuit.hidden=true;fit()};
+  if(still.matches)return end();
+  if(answer&&!biscuit.hidden)biscuit.animate([{},{scale:.6,opacity:0}],{duration:300,delay:500,easing:'ease-in',fill:'forwards'}).onfinish=e=>{biscuit.hidden=true;e.target.cancel()};
+  leaving=box.animate([{},{offset:answer?.6:0,translate:0,opacity:1,easing:'ease-in'},{translate:'0 46px',opacity:0}],{duration:answer?800:320});leaving.onfinish=end;
+};
+const say=t=>{const n=$('news');n.textContent=t;setTimeout(()=>{if(n.textContent===t)n.textContent=''},5000)};
+
+for(const b of answers)b.onclick=()=>{
+  const yes=!!b.dataset.yes;keep({yes,at:Date.now()});mark();
+  if(yes)begin();else stop();
+  say((yes?'Yes: visits are counted.':'No: nothing is counted.')+' You can change it on the back of the card.');away();
+};
+more.onclick=()=>{all($('ask-all').hidden);fit();if(!$('ask-all').hidden)seen()};
+biscuit.onclick=()=>box.hidden||leaving?unfold(biscuit):away();
+link.onclick=()=>unfold(link);
+addEventListener('keydown',e=>{if(e.key!=='Escape'||box.hidden||leaving||!(box.contains(document.activeElement)||document.activeElement===biscuit))return;e.stopImmediatePropagation();away()},true); // put away without an answer: that means no, and the sticker stays
+// The sticker waits for its styles, then until the card has landed and ".com" is unfolded; at the latest 7 s. Not while the CV is open.
+const css=document.createElement('link');css.rel='stylesheet';css.href=document.currentScript.src.replace(/[^/]*$/,'')+'consent.css';
+css.onload=()=>{
+  link.hidden=false;if(answer)return;
+  const t0=performance.now(),com=document.querySelector('.com .flat');
+  (function wait(){const t=performance.now()-t0;
+    if(answer||!biscuit.hidden||!box.hidden)return;
+    if($('cv').open||(!still.matches&&(t<2300||(t<7000&&getComputedStyle(com).visibility!=='visible'))))return setTimeout(wait,150);
+    biscuit.hidden=false;say('There is a question about cookies on the card.')})();
+};
+document.head.append(css);
+})();
