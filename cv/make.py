@@ -23,7 +23,7 @@ from urllib.request import urlopen
 ONLINE = 'https://raw.githubusercontent.com/NigelMarshal/NigelMarshal-CV/main/cv.tex'
 SITE = Path(__file__).resolve().parent.parent / 'public' / 'cv'
 
-# No date and no id in the PDF, so the same source always makes the same file.
+# No date and no id in the PDF, so the same source makes the same file with the same LaTeX.
 LATEX = r'\pdfinfoomitdate=1 \pdftrailerid{}\input{cv}'
 
 
@@ -134,7 +134,10 @@ def to_html(tex, macros):
         elif command == 'textbf':
             out += f'<b>{read(value())}</b>'
         elif command == 'href':
-            address = html.escape(value())
+            address = re.sub(r'\\([&%#_])', r'\1', value())
+            if '\\' in address:
+                stop(f'cv/make.py cannot read this address: {address}')
+            address = html.escape(address)
             out += f'<a href="{address}">{read(value())}</a>'
         elif command == 'section*':
             out += f'{PARAGRAPH}<h3>{read(value())}</h3>{PARAGRAPH}'
@@ -163,7 +166,9 @@ def to_html(tex, macros):
 
 
 def cv_as_html(source):
-    source = re.sub(r'(?<!\\)%.*\n[ \t]*', '', source)  # comments
+    # Comments. One at the end of a paragraph leaves the empty line after it.
+    source = re.sub(r'(?<!\\)%.*(?=\n[ \t]*\n)', '', source)
+    source = re.sub(r'(?<!\\)%.*\n[ \t]*', '', source)
     before, body = source.split(r'\begin{document}')
     macros = {}
     for found in re.finditer(r'\\newcommand\{\\(\w+)\}(?:\[(\d)\])?', before):
@@ -195,8 +200,7 @@ def main():
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
         (folder / 'cv.tex').write_bytes(online)
-        for _ in range(2):  # LaTeX settles its references in the second run
-            run(folder, 'pdflatex', '-interaction=nonstopmode', '-halt-on-error', '-synctex=1', LATEX)
+        run(folder, 'pdflatex', '-interaction=nonstopmode', '-halt-on-error', '-synctex=1', LATEX)
         pages = re.search(r'^Pages:\s+(\d+)$', run(folder, 'pdfinfo', 'cv.pdf'), re.M)[1]
         if pages != '1':
             stop(f'The PDF has {pages} pages and must have 1. Take some space out of cv.tex.')
@@ -211,9 +215,10 @@ def main():
             f'window.cvData = {json.dumps(data, ensure_ascii=False, separators=(",", ":"))};\n', encoding='utf-8')
 
         SITE.mkdir(exist_ok=True)
-        for file in ('cv.tex', 'cv.pdf', 'cv.svg', 'cv-data.js'):
+        # cv.tex last: the check on GitHub looks only at that one, so it stays red when the copying breaks off.
+        for file in ('cv.pdf', 'cv.svg', 'cv-data.js', 'cv.tex'):
             shutil.copyfile(folder / file, SITE / file)
-    print('public/cv/ is up to date: 1 page, and the HTML has the same words as the PDF.')
+    print('public/cv/ is made from the cv.tex that GitHub hands out now: 1 page, and the HTML has the same words as the PDF.')
 
 
 main()
