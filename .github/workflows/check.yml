@@ -17,11 +17,12 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit firefox
       # The test needs the old site, which only exists on this branch.
       - run: git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
-      # Builds the site first.
+      # Builds the site first. Chromium only, as publish.yml installs no other browser.
       - run: npm test
+      - run: npx playwright test --project=webkit --project=firefox
       - run: npm audit
 
   # Red when my CV has changed since public/cv/ was made: run python3 cv/make.py.
