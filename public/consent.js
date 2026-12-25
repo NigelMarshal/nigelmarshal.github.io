@@ -4,9 +4,10 @@
 const $=id=>document.getElementById(id);
 const ID='G-4SG0CCLV8Q',KEY='cookies-answer',DAYS=182; // the answer is kept six months, a yes as long as a no; then the question comes again
 const real=/^(www\.)?nigelmarshal\.com$/.test(location.hostname); // anywhere else nothing of Google is ever loaded
+const TEXT=2; // the number of the text under "what exactly?". More is counted than it says: change the text and this number, and who said yes to the old one is asked again
 
-/* The answer: {yes, at}, or null while there is none. Kept in localStorage, not in a cookie; when that is not available it holds for this page only. */
-const read=()=>{try{const a=JSON.parse(localStorage.getItem(KEY));return typeof a?.yes==='boolean'&&Math.abs(Date.now()-a.at)<DAYS*864e5?a:null}catch{return null}};
+/* The answer: {yes, at, text}, or null while there is none. Kept in localStorage, not in a cookie; when that is not available it holds for this page only. */
+const read=()=>{try{const a=JSON.parse(localStorage.getItem(KEY));return typeof a?.yes==='boolean'&&Math.abs(Date.now()-a.at)<DAYS*864e5&&(!a.yes||a.text===TEXT)?a:null}catch{return null}};
 const keep=a=>{answer=a;try{a?localStorage.setItem(KEY,JSON.stringify(a)):localStorage.removeItem(KEY)}catch{}};
 let answer=read();
 
@@ -34,7 +35,7 @@ const wipe=()=>{
 };
 const stop=()=>{window['ga-disable-'+ID]=true;window.measureFrom?.(Infinity);wipe()};
 const begin=()=>{start();window.measureFrom?.(performance.now());load()}; // a yes in this visit: measure.js counts from now on
-window.track=(name,fields={})=>{if(real&&answer?.yes)gtag('event',name,fields)}; // before a yes: not kept, so it cannot be sent later
+window.track=(name,fields={})=>{if(!real||!answer?.yes)return;gtag('event',name,fields);load()}; // before a yes: not kept, so it cannot be sent later. The script is asked for at once: the page may be left soon
 
 if(answer?.yes){ // said yes on an earlier visit: after the page is there, when the browser has a moment
   start();window.measureFrom?.(0);const soon=()=>window.requestIdleCallback?requestIdleCallback(load,{timeout:3000}):setTimeout(load,800);
@@ -54,7 +55,7 @@ box.innerHTML=`<div class="paper" id="ask-paper">
   <div class="answers"><button type="button" data-yes="1" aria-pressed="false">yes</button><button type="button" data-yes="" aria-pressed="false">no</button></div>
   <button class="plain" id="ask-more" type="button" aria-expanded="false" aria-controls="ask-all">what exactly?</button>
   <div class="all" id="ask-all" hidden>
-    <p><b>Yes:</b> Google Analytics puts cookies in your browser, for six months. I see the page you came from, your kind of browser and device, roughly where you are and what you press: email, GitHub, LinkedIn, the CV, the card, the owl, the cat. Also how long my CV is open, how fast the page is and errors on it. Google keeps that for 14 months.</p>
+    <p><b>Yes:</b> Google Analytics puts cookies in your browser, for six months. I see the page you came from, your kind of browser and device, roughly where you are and what you press: this yes, email, website, GitHub, LinkedIn, the CV and the links in it, the card, the owl, the cat. Also how long the CV and the back of the card are open, how far you watch and read the CV, if it is slow or fails, how fast the page is and errors on it. Google keeps that for 14 months.</p>
     <p><b>No:</b> nothing of Google is loaded.</p>
     <p>Your browser keeps the answer for six months, then I ask again. To change it: “cookies” on the back of the card.</p>
   </div>
@@ -92,8 +93,9 @@ const away=()=>{
 const say=t=>{const n=$('news');n.textContent=t;setTimeout(()=>{if(n.textContent===t)n.textContent=''},5000)};
 
 for(const b of answers)b.onclick=()=>{
-  const yes=!!b.dataset.yes;keep({yes,at:Date.now()});mark();
+  const yes=!!b.dataset.yes,before=answer?.yes;keep({yes,at:Date.now(),text:TEXT});mark();
   if(yes)begin();else stop();
+  if(yes&&!before)window.track('cookies_yes',{from:opener===link?'back':'card'});
   say((yes?'Yes: visits are counted.':'No: nothing is counted.')+' You can change it on the back of the card.');away();
 };
 more.onclick=()=>{all($('ask-all').hidden);fit();if(!$('ask-all').hidden)seen()};

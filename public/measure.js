@@ -1,20 +1,34 @@
-// What no click tells: how long the CV was in view, how fast the page is, what breaks on it. consent.js says from when on it may count (measureFrom) and sends it (track).
+// What no click tells: how long the CV and the back of the card were in view, how far the CV was read, how fast the page is, what breaks on it. consent.js says from when on it may count (measureFrom) and sends it (track).
 // Without this file all else works.
 (()=>{
 let from; // when the yes came, in ms since the page began: 0 if it was there before the page, Infinity while there is none; undefined until consent.js has read the answer
 
-/* cv_close: the seconds the CV was in view, once for each time it is opened. */
-const cv=document.getElementById('cv');
-let sum=0,start=null,done=true; // start: since when it is in view, null while it is not. done: nothing to send any more for this opening
-const pause=()=>{if(start!==null)sum+=performance.now()-start;start=null};
-const end=()=>{pause();if(!done)window.track?.('cv_close',{seconds:Math.round(sum/1000)});done=true};
-new MutationObserver(()=>{if(!cv.open)return end();sum=0;start=performance.now();done=!(from<=start)}).observe(cv,{attributeFilter:['open']});
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden){if(cv.open)start??=performance.now()}
-  else if(matchMedia('(pointer:coarse)').matches)end(); // a phone may never wake this page again, so this is the last sure moment. What is read after coming back is not added
-  else pause();
-});
-addEventListener('pagehide',end);
+/* cv_close and back_close: the seconds the CV and the back of the card were in view, once for each time. */
+const cv=document.getElementById('cv'),card=document.getElementById('card'),room=document.getElementById('room');
+const clock=(name,isOpen,more)=>{
+  let open=false,sum=0,began,start=null,done=true; // began: when it came into view. start: since when it is in view now, null while it is not. done: nothing to send any more for this time
+  const pause=()=>{if(start!==null)sum+=performance.now()-start;start=null};
+  const end=()=>{pause();if(!done&&from<=began)window.track?.(name,{seconds:Math.round(sum/1000),...more?.()});done=true};
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden){if(open)start??=performance.now()}
+    else if(matchMedia('(pointer:coarse)').matches)end(); // a phone may never wake this page again, so this is the last sure moment. What is read after coming back is not added
+    else pause();
+  });
+  addEventListener('pagehide',end);
+  return ()=>{if(open===isOpen())return;open=!open;if(!open)return end();sum=0;began=performance.now();start=document.hidden?null:began;done=false}; // a yes that came later does not count this time: on the back the answer can change
+};
+// How far the CV was read, in percent: the lowest part that was in view. While the page is made and glides to its top nobody reads, so only a way down after that adds to the first screen.
+let deepest=0,last;
+const reading=()=>cv.classList.contains('read'),reach=top=>deepest=Math.max(deepest,Math.min(100,Math.round((top+room.clientHeight)/room.scrollHeight*100)));
+room.addEventListener('scroll',()=>{if(!reading())return;const top=room.scrollTop;reach(top>last?top:0);last=top},{passive:true});
+const cvClock=clock('cv_close',()=>cv.open,()=>({read_percent:deepest})),backClock=clock('back_close',()=>card.classList.contains('turned')&&!cv.open);
+let read=false;
+new MutationObserver(()=>{
+  cvClock();backClock(); // first: when the CV closes, this sends how far it was read
+  const now=cv.open&&reading();if(now!==read){read=now;deepest=0;last=room.scrollTop;if(read)reach(0)}
+}).observe(cv,{attributeFilter:['open','class']});
+new ResizeObserver(()=>read&&reach(0)).observe(room); // the room still grows when reading begins
+new MutationObserver(backClock).observe(card,{attributeFilter:['class']});
 
 /* page_error: our own files only, each error once, at most three. */
 const HERE=location.origin+'/',MOST=3,sent=new Set;

@@ -9,7 +9,7 @@ const say=t=>$('status').textContent=t;
 const peek=()=>($('hold').offsetTop-$('slip').offsetTop)/page.offsetHeight; // the part you see before the click
 let data,skip,playing=false,run=0; // run: closing the CV, or opening it again, ends the one before. playing: the replay is under way, not skipped
 const need=()=>data??=new Promise((ok,no)=>{
-  const s=document.createElement('script');s.src=base+'cv-data.js';s.onerror=()=>{data=null;no(Error('cv-data.js'))};
+  const s=document.createElement('script');s.src=base+'cv-data.js';s.onerror=()=>{data=null;no(Error('cv-data.js did not load'))};
   s.onload=()=>{$('page-img').src=base+'cv.svg';$('page-img').decode().then(()=>{const {source,map,text}=cvData;if(!(source&&map&&text))throw 0;$('words').insertAdjacentHTML('beforeend',text);ok(cvData)}).catch(()=>{data=null;$('page-img').removeAttribute('src');no(Error('the CV is not whole'))})}; // the text last: when the picture or a part of the data fails, all of this runs again. Safari asks for the same picture again only when src was gone
   document.head.append(s)});
 const way=$('open-cv');way.onpointerenter=way.onfocus=()=>need().catch(()=>{});
@@ -47,10 +47,10 @@ way.onclick=async e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey)return;
   e.preventDefault();if(waiting)return;waiting=true;
   const mine=++run,news=$('news'),text='Getting my CV.';let d,late;
-  const slow=setTimeout(()=>{way.classList.add('waiting');news.textContent=text},500); // only when it takes a while
+  const slow=setTimeout(()=>{way.classList.add('waiting');news.textContent=text;late||window.track?.('cv_slow')},500); // only when it takes a while
   const ready=()=>{clearTimeout(slow);clearTimeout(late);waiting=false;way.classList.remove('waiting');if(news.textContent===text)news.textContent=''};
-  try{d=await Promise.race([need(),new Promise((_,no)=>setTimeout(no,5000))])}
-  catch{addEventListener('pagehide',ready,{once:true});late=setTimeout(ready,5000);location.href=base+'cv.pdf';return} // it failed, or no answer after 5 s: the PDF. The sign stays until it is there, 5 s at most: a phone may download it and stay here
+  try{d=await Promise.race([need(),new Promise((_,no)=>setTimeout(()=>no(Error('no answer in 5 s')),5000))])}
+  catch(e){window.track?.('cv_failed',{message:e.message});addEventListener('pagehide',ready,{once:true});late=setTimeout(ready,5000);location.href=base+'cv.pdf';return} // it failed, or no answer after 5 s: the PDF. The sign stays until it is there, 5 s at most: a phone may download it and stay here
   ready();
   window.track?.('cv_watch');
   const from=card.getBoundingClientRect().top;
@@ -72,6 +72,7 @@ way.onclick=async e=>{
 $('skip').onclick=()=>{if(playing){playing=false;window.track?.('cv_skip')}skip?.()};
 // Counted here, as nothing else happens at these clicks. On a phone the text opens by itself: that is not a click.
 $('words').querySelector('summary').addEventListener('click',()=>$('words').open||window.track?.('cv_text'));
+for(const n of['click','auxclick'])$('words').addEventListener(n,e=>{const a=e.target.closest('a');if(a&&e.button<2)window.track?.('cv_link_click',{link:a.hostname||'email'})});
 document.querySelector('.slip .plain').addEventListener('click',()=>window.track?.('cv_download',{from:'card'}));
 $('pdf').addEventListener('click',()=>window.track?.('cv_download',{from:'cv'}));
 

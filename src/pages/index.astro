@@ -3,7 +3,25 @@ import CardBack from '../components/CardBack.astro';
 import TypingCat from '../components/TypingCat.astro';
 
 const title = 'Nigel Marshal | Frontend Engineer';
-const description = 'Frontend engineer, building for the web since 2015.';
+const description = 'Senior frontend engineer at Indie Campers in Lisbon. Before that OLX in Dubai. Making websites since 2015.';
+const url = 'https://www.nigelmarshal.com/';
+
+// For search engines: whose site this is, and which profiles are his.
+const facts = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', '@id': url + '#website', url, name: 'Nigel Marshal', inLanguage: 'en', about: { '@id': url + '#me' } },
+    {
+      '@type': 'Person',
+      '@id': url + '#me',
+      name: 'Nigel Marshal',
+      url,
+      jobTitle: 'Senior Frontend Engineer',
+      worksFor: { '@type': 'Organization', name: 'Indie Campers', url: 'https://indiecampers.com/' },
+      sameAs: ['https://github.com/NigelMarshal', 'https://www.linkedin.com/in/nigelmarshal/'],
+    },
+  ],
+};
 ---
 <!doctype html>
 <html lang="en">
@@ -14,11 +32,17 @@ const description = 'Frontend engineer, building for the web since 2015.';
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content="https://www.nigelmarshal.com/" />
-    <meta property="og:image" content="https://www.nigelmarshal.com/share.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={url + 'share.png'} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A green business card that says nigelmarshal.com, with a cat in a hoodie typing on a laptop." />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="canonical" href="https://www.nigelmarshal.com/" />
-    <link rel="icon" href="/favicon.png" />
+    <link rel="canonical" href={url} />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(facts)} />
     <link rel="stylesheet" href="/card.css" />
   </head>
   <body>
