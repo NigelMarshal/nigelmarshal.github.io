@@ -1,58 +1,26 @@
 {
-  "name": "Nigel-Marshal-Frontend-Portfolio",
-  "version": "4.0.0",
-  "description": "A modern revamp of my portfolio, built with Gatsby",
+  "name": "nigelmarshal.github.io",
+  "private": true,
+  "description": "My portfolio site, built with Astro",
   "scripts": {
-    "clean": "gatsby clean",
-    "deploy": "gatsby clean && gatsby build --prefix-paths && gh-pages -d public",
-    "dev": "gatsby develop",
-    "build": "gatsby build",
-    "serve": "gatsby serve"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "astro build && playwright test tests"
   },
   "engines": {
-    "node": ">=22.12.0 <26"
+    "node": ">=22.23.4"
   },
   "dependencies": {
-    "gatsby": "^5.16.2",
-    "gatsby-plugin-google-gtag": "^5.16.1",
-    "gatsby-plugin-remove-serviceworker": "^1.0.0",
-    "gatsby-theme-portfolio-minimal": "4.6.5",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "astro": "^7.5.3"
   },
-  "author": "Nigel Marshal <nigelmarshal@gmail.com>",
-  "license": "0BSD",
-  "starter-name": "gatsby-starter-portfolio-minimal-theme",
-  "keywords": [
-    "react",
-    "gatsby",
-    "gatsby-theme",
-    "PWA",
-    "portfolio",
-    "showcase",
-    "minimal",
-    "animations",
-    "dark-mode",
-    "gdpr-compliant"
-  ],
   "devDependencies": {
-    "gh-pages": "^6.3.0"
+    "@playwright/test": "^1.66.1"
   },
   "overrides": {
-    "gatsby-plugin-manifest": "^5.17.0",
-    "sharp": "^0.35.6",
-    "js-cookie": "^3.0.8",
-    "sanitize-html": "^2.19.0",
-    "lodash": "^4.18.1",
-    "immutable": "^3.8.4",
-    "cookie": "^0.7.2",
-    "path-to-regexp": "^0.1.13",
-    "gatsby-plugin-plausible": {
-      "minimatch": "^3.1.5"
-    },
-    "tmp": "^0.2.7",
-    "uuid": "^11.1.1",
-    "serialize-javascript": "^7.1.6",
-    "webpack-dev-middleware": "^7.4.6"
-  }
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.0"
+  },
+  "author": "Nigel Marshal <nigelmarshal@gmail.com>",
+  "license": "0BSD"
 }
