@@ -4,13 +4,13 @@
 (()=>{
 const $=id=>document.getElementById(id),still=matchMedia('(prefers-reduced-motion: reduce)');
 const cv=$('cv'),room=$('room'),page=$('page'),pre=$('source'),deck=$('deck'),stack=document.querySelector('.stack'),card=$('card');
-const base=document.currentScript.src.replace(/[^/]*$/,'');
+const base='https://www.nigelmarshal.com/NigelMarshal-CV/'; // made in the repo of the CV, on every push there
 const say=t=>$('status').textContent=t;
 const peek=()=>($('hold').offsetTop-$('slip').offsetTop)/page.offsetHeight; // the part you see before the click
 let data,skip,playing=false,run=0; // run: closing the CV, or opening it again, ends the one before. playing: the replay is under way, not skipped
 const need=()=>data??=new Promise((ok,no)=>{
   const s=document.createElement('script');s.src=base+'cv-data.js';s.onerror=()=>{data=null;no(Error('cv-data.js'))};
-  s.onload=()=>{$('words').insertAdjacentHTML('beforeend',cvData.text);$('words').querySelectorAll('[href*="utm_source=cv"]').forEach(a=>a.replaceWith(a.textContent)); // in the PDF my name leads to this page; a click on it here would count as a visit from the PDF
+  s.onload=()=>{$('words').insertAdjacentHTML('beforeend',cvData.text);
     $('page-img').src=base+'cv.svg';$('page-img').decode().then(()=>ok(cvData),()=>{data=null;no(Error('cv.svg'))})};
   document.head.append(s)});
 const way=$('open-cv');way.onpointerenter=way.onfocus=()=>need().catch(()=>{});
@@ -46,7 +46,7 @@ const replay=async({source,map})=>{
 way.onclick=async e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey)return;
   e.preventDefault();const mine=++run;let d;
-  try{d=await need()}catch{location.href='cv/cv.pdf';return}
+  try{d=await need()}catch{location.href=base+'cv.pdf';return}
   if(mine!==run)return;
   window.track?.('cv_watch');
   const from=card.getBoundingClientRect().top;
