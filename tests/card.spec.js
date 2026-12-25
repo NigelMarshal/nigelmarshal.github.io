@@ -208,21 +208,35 @@ test.describe('with a finger', () => {
   // Firefox has no phone setting.
   test.use({ viewport: { width: 393, height: 660 }, hasTouch: true, isMobile: ({ browserName }, use) => use(browserName !== 'firefox') });
 
+  const ring = page =>
+    page.evaluate(() => {
+      const { activeElement } = document;
+      return activeElement.matches(':focus-visible') && !/, 0\)$|^transparent$/.test(getComputedStyle(activeElement).outlineColor);
+    });
+
   test('no focus ring after a tap, the Tab key brings it', async ({ page }) => {
-    const ring = () =>
-      page.evaluate(() => {
-        const { activeElement } = document;
-        return activeElement.matches(':focus-visible') && !/, 0\)$|^transparent$/.test(getComputedStyle(activeElement).outlineColor);
-      });
     await openCard(page);
     await front(page).tap();
     await expect(back(page)).toBeFocused();
     await settle(page);
-    expect(await ring()).toBe(false);
+    expect(await ring(page)).toBe(false);
     await page.keyboard.press('Shift+Tab');
     // Safari on a Mac steps over links and buttons, unless Option is held too.
     if (await page.evaluate(() => document.activeElement === document.body)) await page.keyboard.press('Alt+Tab');
-    expect(await ring()).toBe(true);
+    expect(await ring(page)).toBe(true);
+  });
+
+  test('no focus ring after a tap, Option+Tab brings it', async ({ page, browserName }) => {
+    test.skip(browserName !== 'webkit', 'Only Safari reaches links with Option+Tab.');
+    await openCard(page);
+    await page.getByRole('link', { name: 'Turn the card over to see the photo large' }).tap();
+    await settle(page);
+    await back(page).tap();
+    await settle(page);
+    await expect(page.locator('#photo')).toBeFocused();
+    expect(await ring(page)).toBe(false);
+    await page.keyboard.press('Alt+Tab');
+    expect(await ring(page)).toBe(true);
   });
 });
 
@@ -233,6 +247,7 @@ test.describe('without JavaScript', () => {
     await page.goto('/');
     await expect(page.getByRole('link', { name: 'email', exact: true })).toHaveAttribute('href', 'mailto:nigelmarshal@gmail.com');
     await expect(page.getByRole('link', { name: 'Watch my CV build' })).toHaveAttribute('href', CV + 'cv.pdf');
+    await expect(page.getByRole('link', { name: 'or the PDF' })).toHaveAttribute('href', CV + 'cv.pdf');
     await expect(page.getByRole('link', { name: 'GitHub' })).toBeVisible();
     await expect(page.locator('.name .flat')).toBeVisible();
     await front(page).click();

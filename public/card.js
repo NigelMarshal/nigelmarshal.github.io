@@ -10,7 +10,7 @@ addEventListener('pointermove',e=>{const at=e.clientX+' '+e.clientY;if(e.pointer
 addEventListener('pointerdown',e=>{mouse(true);if(e.pointerType!=='mouse')point()},{passive:true});
 document.documentElement.addEventListener('pointerleave',()=>typed&&!document.documentElement.matches('.mouse')||point());
 addEventListener('focusin',e=>typed&&!document.documentElement.matches('.mouse')&&point(e.target.closest('.tag .word')));
-addEventListener('keydown',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.key!=='Escape'&&!/^(Meta|Control|Alt|Shift)$/.test(e.key)){typed=true;mouse(false)}},true);
+addEventListener('keydown',e=>{if(!e.metaKey&&!e.ctrlKey&&(!e.altKey||e.key==='Tab')&&e.key!=='Escape'&&!/^(Meta|Control|Alt|Shift)$/.test(e.key)){typed=true;mouse(false)}},true); // Option+Tab is how Safari on a Mac reaches links
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 
 // Turning the card. The angle keeps adding up, so the card turns the way the finger pushed it.
