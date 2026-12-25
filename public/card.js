@@ -92,7 +92,7 @@ $('email').onclick=()=>{if(scene!=='email')window.track?.('email_open');visit(sc
 $('mail').onclick=()=>window.track?.('email_write');
 addEventListener('keydown',e=>{if(e.key!=='Escape'||!scene||$('cv').open)return;if(scene==='email'&&$('two').contains(document.activeElement))$('email').focus({preventScroll:true});visit('')});
 const done=(id,text)=>{const b=$(id);b.classList.add('done');$('news').textContent=text;clearTimeout(b.wait);b.wait=setTimeout(()=>{b.classList.remove('done');if($('news').textContent===text)$('news').textContent=''},2200)};
-$('site').onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();Strip.refold();visit('');done('site','nigelmarshal.com, the page you are on')};
+$('site').onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();window.track?.('site_click');Strip.refold();visit('');done('site','nigelmarshal.com, the page you are on')};
 // GitHub and LinkedIn are plain links to a new tab, nothing waits for the paper. The new tab hides this page at once, so the line goes back to its start while nobody looks, and unfolds when the page is seen again.
 let fresh=0,later='';
 for(const id of['github','linkedin'])for(const n of['click','auxclick'])$(id).addEventListener(n,e=>{if(e.button>1)return;window.track?.('profile_click',{network:id});visit(id);fresh=performance.now()});

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { answerWithMadeUpCv } from './made-up-cv.js';
+import { answerWithMadeUpCv, CV } from './made-up-cv.js';
 
 const HOME = 'https://www.nigelmarshal.com/'; // the page asks for Google only at its real address
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.pdf': 'application/pdf' };
@@ -65,7 +65,7 @@ const answer = async (page, word) => {
   await page.getByRole('button', { name: word, exact: true }).click();
   await expect(page.getByRole('region', { name: 'Cookies' })).toBeHidden();
 };
-const saidYesBefore = context => context.addInitScript(() => localStorage.setItem('cookies-answer', JSON.stringify({ yes: true, at: Date.now() })));
+const saidYesBefore = context => context.addInitScript(() => localStorage.setItem('cookies-answer', JSON.stringify({ yes: true, at: Date.now(), text: 2 })));
 // The browser of a test never hides a page, so the page is told that it is hidden.
 const hide = page =>
   page.evaluate(() => {
@@ -95,14 +95,16 @@ test('yes: one page view, then one event for each click', async ({ context }) =>
   const page = await open(context);
   await page.getByRole('button', { name: 'email' }).click();
   await answer(page, 'yes');
-  await expect.poll(names, 'the click before the yes is not sent').toEqual(['page_view']);
+  await expect.poll(names, 'the click before the yes is not sent').toEqual(['page_view', 'cookies_yes']);
   expect(await googleCookies(context)).toEqual(['_ga', '_ga_4SG0CCLV8Q']);
 
   await page.getByRole('link', { name: 'write to me' }).click();
+  await page.getByRole('link', { name: 'website' }).click();
   await page.getByRole('link', { name: 'GitHub' }).click();
   await page.bringToFront();
   await page.getByRole('link', { name: 'turn over', exact: true }).click();
-  await expect.poll(names).toEqual(['page_view', 'email_write', 'profile_click', 'card_turn']);
+  await expect.poll(names).toEqual(['page_view', 'cookies_yes', 'email_write', 'site_click', 'profile_click', 'card_turn']);
+  expect(events('cookies_yes')).toEqual([{ event: 'cookies_yes', from: 'card' }]);
   expect(events('profile_click')).toEqual([{ event: 'profile_click', network: 'github' }]);
 });
 
@@ -114,6 +116,20 @@ test('yes on an earlier visit: counted once, not asked again', async ({ context 
   await expect(page.getByRole('button', { name: 'cookies?' })).toBeHidden();
 });
 
+test('yes to an older text: asked again, nothing counted until then', async ({ context }) => {
+  await context.addInitScript(() => localStorage.getItem('cookies-answer') ?? localStorage.setItem('cookies-answer', JSON.stringify({ yes: true, at: Date.now() })));
+  const page = await open(context);
+  await longEnough(page);
+  expect(toGoogle()).toEqual([]);
+
+  await page.getByRole('link', { name: 'turn over', exact: true }).click();
+  await page.getByRole('button', { name: 'cookies', exact: true }).click();
+  await page.getByRole('button', { name: 'yes', exact: true }).click();
+  await expect.poll(() => events('cookies_yes')).toEqual([{ event: 'cookies_yes', from: 'back' }]);
+  await page.reload();
+  await expect.poll(names, 'the new yes holds').toEqual(['page_view', 'cookies_yes', 'page_view']);
+});
+
 test('from yes back to no: the cookies are gone and nothing more is sent', async ({ context }) => {
   const page = await open(context);
   await answer(page, 'yes');
@@ -121,7 +137,7 @@ test('from yes back to no: the cookies are gone and nothing more is sent', async
 
   await page.getByRole('link', { name: 'turn over', exact: true }).click();
   await page.getByRole('button', { name: 'cookies', exact: true }).click();
-  await expect.poll(names).toEqual(['page_view', 'card_turn']);
+  await expect.poll(names).toEqual(['page_view', 'cookies_yes', 'card_turn']);
   const before = toGoogle().length;
   await page.getByRole('button', { name: 'no', exact: true }).click();
   expect(await googleCookies(context)).toEqual([]);
@@ -136,7 +152,7 @@ test('from yes back to no: the cookies are gone and nothing more is sent', async
 test('a page that the back button brings back takes the answer of now', async ({ context }) => {
   const page = await open(context);
   await answer(page, 'yes');
-  await expect.poll(names).toEqual(['page_view']);
+  await expect.poll(names).toEqual(['page_view', 'cookies_yes']);
   // The browser of a test keeps no page whole, so the page is told that it was put away and is back.
   await page.evaluate(() => {
     localStorage.setItem('cookies-answer', JSON.stringify({ yes: false, at: Date.now() }));
@@ -144,7 +160,7 @@ test('a page that the back button brings back takes the answer of now', async ({
   });
   await page.getByRole('button', { name: 'email' }).click();
   await page.waitForTimeout(1000);
-  expect(names()).toEqual(['page_view']);
+  expect(names()).toEqual(['page_view', 'cookies_yes']);
   expect(await googleCookies(context)).toEqual([]);
 });
 
@@ -176,6 +192,80 @@ test('how long the CV was open', async ({ context }) => {
   const seconds = Number(events('cv_close')[0].seconds);
   expect(seconds).toBeGreaterThanOrEqual(3);
   expect(seconds).toBeLessThan(8);
+});
+
+test('how far the CV was read', async ({ context }) => {
+  await saidYesBefore(context);
+  const page = await open(context);
+  const cv = page.getByRole('dialog', { name: 'My CV' });
+  const see = async scroll => {
+    const before = events('cv_close').length;
+    await page.getByRole('link', { name: 'Watch my CV build' }).click();
+    await page.getByRole('button', { name: 'Skip' }).click();
+    await expect.poll(() => page.locator('#room').evaluate(room => room.scrollTop)).toBe(0); // it glided to its top
+    if (scroll) {
+      await page.locator('#room').hover();
+      await page.mouse.wheel(0, 5000);
+      await page.waitForTimeout(500);
+    }
+    await page.keyboard.press('Escape');
+    await expect(cv).toBeHidden();
+    await expect.poll(() => events('cv_close').length).toBe(before + 1);
+    return Number(events('cv_close').at(-1).read_percent);
+  };
+  const first = await see(false);
+  expect(first).toBeGreaterThan(20);
+  expect(first).toBeLessThan(80);
+  expect(await see(true)).toBe(100);
+  expect(await see(false), 'each time from the start').toBe(first);
+
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await page.waitForTimeout(500);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => events('cv_close').at(-1).read_percent, 'closed while it was made').toBe('0');
+});
+
+test('how long the back of the card was in view', async ({ context }) => {
+  await saidYesBefore(context);
+  const page = await open(context);
+  await page.getByRole('link', { name: 'turn over', exact: true }).click();
+  await page.waitForTimeout(2000);
+  await page.getByRole('link', { name: 'turn back' }).click();
+  await expect.poll(() => events('back_close')).toHaveLength(1);
+  const seconds = Number(events('back_close')[0].seconds);
+  expect(seconds).toBeGreaterThanOrEqual(2);
+  expect(seconds).toBeLessThan(6);
+});
+
+test('the CV is slow, does not answer or does not load', async ({ context }) => {
+  await saidYesBefore(context);
+  let wait = 1500;
+  await context.route(CV + 'cv-data.js', route => wait && setTimeout(() => route.fallback().catch(() => {}), wait));
+  let page = await open(context);
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await expect.poll(() => names().filter(name => name.startsWith('cv_'))).toEqual(['cv_slow', 'cv_watch']);
+
+  wait = 0; // never
+  page = await open(context);
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await expect(page).toHaveURL(CV + 'cv.pdf', { timeout: 9000 });
+  expect(events('cv_failed')).toEqual([{ event: 'cv_failed', message: 'no answer in 5 s' }]);
+
+  await context.route(CV + 'cv-data.js', route => route.abort());
+  page = await open(context);
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await expect(page).toHaveURL(CV + 'cv.pdf');
+  expect(events('cv_failed').at(-1)).toEqual({ event: 'cv_failed', message: 'cv-data.js did not load' });
+});
+
+test('a link in the text of the CV', async ({ context }) => {
+  await saidYesBefore(context);
+  const page = await open(context);
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await page.getByText('Read it as text').click();
+  await page.getByRole('link', { name: 'Fence Company' }).click();
+  await expect.poll(() => events('cv_link_click')).toEqual([{ event: 'cv_link_click', link: 'example.com' }]);
 });
 
 test('how fast the page is, once it is put away', async ({ context }) => {

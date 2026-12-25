@@ -83,6 +83,16 @@ test('only the front page names its address for search engines', async ({ page }
   await expect(canonical).toHaveCount(0);
 });
 
+test('search engines and other sites read who I am, and find the icons', async ({ page, request }) => {
+  await page.goto('/');
+  const [site, me] = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())['@graph'];
+  expect(site).toMatchObject({ '@type': 'WebSite', name: 'Nigel Marshal' });
+  expect(me).toMatchObject({ '@type': 'Person', name: 'Nigel Marshal', worksFor: { name: 'Indie Campers' } });
+  const links = await page.locator('#front a').evaluateAll(all => all.map(a => a.href));
+  expect(links, 'the same profiles as on the card').toEqual(expect.arrayContaining(me.sameAs));
+  for (const icon of ['/favicon.ico', '/favicon.png', '/apple-touch-icon.png']) expect((await request.get(icon)).status(), icon).toBe(200);
+});
+
 test('a screen reader hears where the words lead, "turn over" last', async ({ page }) => {
   await openCard(page);
   await expect(page.getByRole('link', { name: 'me (turns the card over)', exact: true })).toBeVisible();
