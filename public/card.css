@@ -13,7 +13,7 @@
 }
 *{box-sizing:border-box}
 html{height:100%}
-body{margin:0;min-height:100%;background:radial-gradient(120% 90% at 22% 8%,var(--desk-lit),var(--desk) 70%) var(--desk);
+body{margin:0;min-height:100%;background:radial-gradient(120% 90% at 22% 8%,var(--desk-lit),var(--desk) 70%) no-repeat var(--desk);
   color:var(--ink);font:400 15px/1.45 Bricolage,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
 a{color:inherit}button{font:inherit;color:inherit}
 h1,h2,p{margin:0}

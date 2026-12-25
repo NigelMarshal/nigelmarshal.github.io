@@ -45,7 +45,7 @@ $('turn-back').onclick=e=>{e.preventDefault();turn(-1)};
 
 // Push it with the mouse, beside the text: left or right and it turns sideways, up or down and it turns over its top edge. The side you hold comes towards you.
 // A finger turns it sideways only: up and down is for the page.
-let from=null,dragged=false;
+let from=null,dragged=false,dropped=0;
 const pushed=e=>axis==='x'?(from.y-e.clientY)/card.clientHeight:(e.clientX-from.x)/card.clientWidth; // 1: as far as the card is long that way
 for(const e of['resize','scroll'])addEventListener(e,()=>box=null,{passive:true});hold.addEventListener('pointerenter',()=>box=null);
 card.addEventListener('dragstart',e=>e.preventDefault());
@@ -60,15 +60,16 @@ hold.addEventListener('pointermove',e=>{
 });
 const drop=e=>{
   if(!from)return;
-  const p=pushed(e);from=null;
+  const p=pushed(e);from=null;dropped=e.timeStamp;
   if(!dragged){if(e.pointerType!=='mouse')show(angle);return}
   card.classList.remove('held');
   e.type==='pointerup'&&Math.abs(p)>.22?turn(Math.sign(p),'swipe',false):show(angle);
 };
 card.addEventListener('pointerup',drop);card.addEventListener('pointercancel',drop);
 hold.addEventListener('pointerleave',()=>from||show(angle));
-card.addEventListener('click',e=>{if(dragged){e.preventDefault();e.stopPropagation();dragged=false}},true); // the end of a push is no click
-card.addEventListener('keydown',()=>dragged=false,true); // after a finger no click comes: else the next Enter was taken for it
+// The end of a push is no click. After a finger mostly none comes: a later one is a new press, by a key or a screen reader.
+card.addEventListener('click',e=>{if(dragged&&e.timeStamp-dropped<400){e.preventDefault();e.stopPropagation()}dragged=false},true);
+card.addEventListener('keydown',()=>dragged=false,true); // a key right after a push counts too
 
 // The words. Pointing at one shows a picture of where it goes (strip.js folds the line); a click opens its address, and that stays until another word, a second click on "email" or Escape.
 const sign=$('sign');

@@ -51,9 +51,10 @@ const push = async (page, [fromX, fromY], [byX, byY]) => {
 };
 
 // Moves a finger over the card. Playwright cannot do this in all three browsers, so the page gets the events of a finger.
-const swipe = async (page, byX, byY) => {
-  await page.evaluate(
-    ([byX, byY]) => {
+// `press`: the id of what gets a click at the moment the finger leaves.
+const finger = (page, byX, byY, press) =>
+  page.evaluate(
+    ([byX, byY, press]) => {
       const card = document.getElementById('card');
       card.setPointerCapture = () => {}; // no real finger to hold on to
       const { x, y, width, height } = card.getBoundingClientRect();
@@ -64,9 +65,12 @@ const swipe = async (page, byX, byY) => {
       send('pointerdown', 0);
       for (let i = 1; i <= 10; i++) send('pointermove', i / 10);
       send('pointerup', 1);
+      if (press) document.getElementById(press).click();
     },
-    [byX, byY],
+    [byX, byY, press],
   );
+const swipe = async (page, byX, byY, press) => {
+  await finger(page, byX, byY, press);
   await settle(page);
 };
 
@@ -182,9 +186,25 @@ test('a finger turns the card sideways, up and down is for the page', async ({ p
 test('a push with a finger does not swallow the next press of Enter', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await openCard(page);
-  await swipe(page, -200, 0);
+  await finger(page, -200, 0); // no wait: the key comes right after
   await back(page).focus();
   await page.keyboard.press('Enter');
+  await settle(page);
+  expect(await isTurned(page)).toBe(false);
+});
+
+test('the click at the end of a push does nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openCard(page);
+  await swipe(page, -200, 0, 'turn-back');
+  expect(await isTurned(page)).toBe(true);
+});
+
+test('a push with a finger does not swallow the next click of a screen reader', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openCard(page);
+  await swipe(page, -200, 0);
+  await back(page).evaluate(button => button.click()); // a click with no finger, no mouse and no key before it
   await settle(page);
   expect(await isTurned(page)).toBe(false);
 });
