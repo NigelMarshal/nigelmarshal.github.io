@@ -1,16 +1,8 @@
-# My portfolio site built with Gatsby. 
+# nigelmarshal.com
 
-## How to run it
-
-You need Node 22.12 or newer, and below 26.
+My portfolio, [www.nigelmarshal.com](https://www.nigelmarshal.com). It is a small static site built with [Astro](https://astro.build).
 
 ```sh
-git clone https://github.com/NigelMarshal/nigelmarshal.github.io.git
-cd nigelmarshal.github.io
 npm ci
-npm run dev     # http://localhost:8000
-npm run build   # writes the site to public/
-npm run serve   # shows that build on http://localhost:9000
+npm run dev
 ```
-
-There are no tests and no `.env` file.

@@ -1,0 +1,25 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [source]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # The test needs the old site, which only exists on this branch.
+      - run: git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+      # Builds the site first.
+      - run: npm test
+      - run: npm audit
