@@ -29,5 +29,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: curl --fail --silent --show-error --output online.tex https://raw.githubusercontent.com/NigelMarshal/NigelMarshal-CV/main/cv.tex
+      - run: curl --fail --silent --show-error --max-time 30 --retry 3 --output online.tex https://raw.githubusercontent.com/NigelMarshal/NigelMarshal-CV/main/cv.tex
       - run: diff public/cv/cv.tex online.tex
