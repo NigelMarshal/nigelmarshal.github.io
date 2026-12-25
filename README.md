@@ -30,8 +30,21 @@ GitHub runs the build, the test in Chromium and `npm audit` on every pull reques
 
 ## How it goes online
 
-Not yet: www.nigelmarshal.com still shows the old site, from the branch `gh-pages`. This version will be published from
-`source` by a GitHub Action.
+`.github/workflows/publish.yml` builds and tests the site, then publishes that same build. It runs only when I start it,
+and only on `source`:
+
+```sh
+gh workflow run publish.yml --ref source
+```
+
+Not yet: www.nigelmarshal.com still shows the old site, because GitHub Pages is set to the branch `gh-pages`. As long as
+it is, GitHub refuses what the workflow wants to publish. The switch is in Settings, Pages, Source: "GitHub Actions".
+Then start the workflow.
+
+**The way back to the old site:** in the same place choose "Deploy from a branch", `gh-pages`, `/ (root)`. If the old
+site does not come back, look in Settings, Environments, `github-pages`: the branch `gh-pages` has to be allowed there.
+
+After either switch, check that the custom domain is still set on the Pages page. My project sites use it too.
 
 ## Do not delete
 
