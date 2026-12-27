@@ -144,7 +144,8 @@ test('GoatCounter refused with the keyboard, then undone', async ({ context }) =
   await expect(goatButton(page)).toBeFocused();
 
   await page.getByRole('button', { name: 'email' }).click();
-  await other.getByRole('button', { name: 'email' }).click(); // a tab that was open already
+  await expect(other.locator('#goat')).toHaveText('count me with GoatCounter again'); // a tab that was open already
+  await other.getByRole('button', { name: 'email' }).click();
   await comesBack(other);
   await page.reload();
   await longEnough(page);
@@ -169,12 +170,38 @@ test('GoatCounter refused in another tab, while this page was put away', async (
   // No storage event reaches a page in the same tab, as none reaches a page that is put away.
   await page.evaluate(() => localStorage.setItem('goatcounter-refused', '1'));
   await comesBack(page);
+  await expect(page.locator('#goat')).toHaveText('count me with GoatCounter again');
   await page.getByRole('button', { name: 'email' }).click();
   await page.waitForTimeout(1000);
   expect(toGoatNames()).toEqual(['/']);
   await unfoldAll(page);
   await expect(goatButton(page)).toHaveText('count me with GoatCounter again');
 });
+
+test('GoatCounter: the button does what it says, also when another tab was faster', async ({ context }) => {
+  const page = await open(context);
+  await expect.poll(toGoatNames).toEqual(['/']);
+  await unfoldAll(page);
+  await page.evaluate(() => localStorage.setItem('goatcounter-refused', '1')); // this page has not heard of it
+  await expect(goatButton(page)).toHaveText('don’t count me with GoatCounter');
+  await goatButton(page).click();
+  await expect(goatButton(page)).toHaveText('count me with GoatCounter again');
+  expect(await page.evaluate(() => localStorage.getItem('goatcounter-refused'))).toBe('1');
+});
+
+for (const [what, leaveOrClick, told] of [
+  ['who leaves', hide, ['/']],
+  ['who presses email', page => page.getByRole('button', { name: 'email' }).click(), ['/', 'email_open']],
+])
+  test(`GoatCounter: ${what} while the page still loads is counted`, async ({ context }) => {
+    const page = await context.newPage();
+    await page.route(url => /\.(png|jpe?g|webp|avif)$/.test(url.pathname), () => {}); // a picture that never comes
+    await page.goto(HOME, { waitUntil: 'domcontentloaded' });
+    await longEnough(page);
+    expect(toGoat(), 'not loaded yet').toEqual([]);
+    await leaveOrClick(page);
+    await expect.poll(toGoatNames).toEqual(told);
+  });
 
 test('GoatCounter blocked: everything on the card works', async ({ context }) => {
   goat.blocked = true;

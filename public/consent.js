@@ -25,7 +25,8 @@ const tell=fields=>{
   return true;
 };
 const view=()=>{if(!viewed)viewed=tell({p:'/',r:document.referrer.split(/[?#]/)[0],s:screen.width})};
-const viewOnceSeen=()=>document.hidden?document.addEventListener('visibilitychange',viewOnceSeen,{once:true}):view(); // opened in a tab behind another one, it is no visit until somebody looks at it
+const viewOnceSeen=()=>{if(!document.hidden)view()}; // opened in a tab behind another one, it is no visit until somebody looks at it
+document.addEventListener('visibilitychange',view); // now looked at, or left before the moment below: looked at until now
 const countClick=(name,network)=>{if(CLICKS.includes(name)){view();tell({p:network?name+'_'+network:name,e:true})}};
 const soon=what=>{const wait=()=>window.requestIdleCallback?requestIdleCallback(what,{timeout:3000}):setTimeout(what,800);document.readyState==='complete'?wait():addEventListener('load',wait)}; // after the page is there, when the browser has a moment
 soon(viewOnceSeen);
@@ -76,7 +77,7 @@ box.innerHTML=`<div class="paper" id="ask-paper">
     <p><b>Yes:</b> Google Analytics puts cookies in your browser, for six months. I see the page you came from, your kind of browser and device, roughly where you are and what you press: this yes, email, website, GitHub, LinkedIn, the CV and the links in it, the card, the owl, the cat. Also how long the CV and the back of the card are open, how far you watch and read the CV, if it is slow or fails, how fast the page is and errors on it. Google keeps that for 14 months.</p>
     <p><b>No:</b> nothing of Google is loaded.</p>
     <p>Your browser keeps the answer for six months, then I ask again. To change it: “cookies” on the back of the card.</p>
-    <p><b>Yes or no:</b> GoatCounter counts each visit, without cookies: the page you came from, roughly where you are, your kind of browser and device, how wide your screen is, and clicks on the CV, email, GitHub and LinkedIn. It knows you for up to eight hours, so as not to count you twice. I see totals, not who did what.</p>
+    <p><b>Yes or no:</b> GoatCounter counts each visit, without cookies: the page you came from, roughly where you are, your kind of browser and device, how wide your screen is, and clicks on the CV, email, GitHub and LinkedIn. It knows you until eight hours after your last visit or click, so as not to count you twice. I see totals, not who did what.</p>
     <p class="goat"><span id="goat-now"></span><button class="plain" id="goat" type="button"></button></p>
   </div>
   <p class="now" id="ask-now"></p>
@@ -97,7 +98,8 @@ const fit=()=>{
 addEventListener('resize',fit);
 const mark=()=>{for(const b of answers)b.setAttribute('aria-pressed',!!answer&&!!b.dataset.yes===answer.yes);
   $('ask-now').textContent=answer?`Your answer now: ${answer.yes?'yes':'no'}, since ${new Date(answer.at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}.`:'';$('ask-now').hidden=!answer;showRefusal()};
-const showRefusal=()=>{const out=readRefusal();$('goat-now').textContent=out?`GoatCounter does not count you ${kept?'in this browser':'until you leave this page'}.`:'';$('goat').textContent=out?'count me with GoatCounter again':'don’t count me with GoatCounter'};
+let shown=false; // what the button says now
+const showRefusal=()=>{const out=shown=readRefusal();$('goat-now').textContent=out?`GoatCounter does not count you ${kept?'in this browser':'until you leave this page'}.`:'';$('goat').textContent=out?'count me with GoatCounter again':'don’t count me with GoatCounter'};
 const all=on=>{$('ask-all').hidden=!on;more.setAttribute('aria-expanded',on)};
 const seen=()=>box.scrollIntoView({block:'nearest',behavior:still.matches?'auto':'smooth'});
 // by: what opened it, the sticker or the link on the back. The focus goes there again when the paper is put away.
@@ -119,7 +121,7 @@ for(const b of answers)b.onclick=()=>{
   if(yes&&!before)window.track('cookies_yes',{from:opener===link?'back':'card'});
   say(`${yes?'Yes: Google Analytics is on.':'No: Google Analytics is off.'} You can change it on the back of the card.`);away();
 };
-$('goat').onclick=()=>{refuse(!readRefusal());showRefusal();fit();say(refused?$('goat-now').textContent:'GoatCounter counts you again.');view()};
+$('goat').onclick=()=>{refuse(!shown);showRefusal();fit();say(refused?$('goat-now').textContent:'GoatCounter counts you again.');view()};
 more.onclick=()=>{all($('ask-all').hidden);fit();if(!$('ask-all').hidden)seen()};
 biscuit.onclick=()=>box.hidden||leaving?unfold(biscuit):away();
 link.onclick=()=>unfold(link);
