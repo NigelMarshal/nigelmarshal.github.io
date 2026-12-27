@@ -25,7 +25,7 @@ html:has(.desk.longer){height:auto} /* so that the light of the desk runs on ove
 .answers button:is(:hover,:focus-visible){background:#ff876333;transform:rotate(-2deg) scale(1.040)}
 .answers [aria-pressed=true]{background:#ff876366}
 .question .plain{grid-area:m;justify-self:start;font-size:13px}
-.all{grid-area:x;padding-bottom:6px}.all p+p{margin-top:6px}
+.all{grid-area:x;padding-bottom:6px}.all p+p{margin-top:6px}.goat{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}.goat :empty{display:none}
 .now{grid-area:n;font-weight:600;padding-bottom:6px}
 .question :focus-visible,.question:focus-visible{outline-color:#15201b}
 #cookies{display:block;font:inherit;font-weight:500;text-decoration:underline 1px;text-underline-offset:3px;border:0;background:none;cursor:pointer;padding:5px 10px 5px;margin:-3px 0 -5px -10px}

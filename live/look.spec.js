@@ -1,8 +1,14 @@
 import { test, expect } from '@playwright/test';
 
-let errors;
-test.beforeEach(({ page }) => {
+let errors, counted;
+test.beforeEach(async ({ page }) => {
   errors = [];
+  counted = []; // what GoatCounter would be told. It is answered here: this look is no visit, and a bad day over there is no fault of the site
+  await page.route(/goatcounter\.com/, route => {
+    counted.push(new URL(route.request().url()).searchParams.get('p'));
+    return route.fulfill({ status: 200 });
+  });
+  page.on('request', request => /google|doubleclick/.test(new URL(request.url()).hostname) && errors.push('Google, before a yes: ' + request.url())); // nobody says yes here
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', answer => answer.status() >= 400 && errors.push(answer.status() + ' ' + answer.url())); // a file that is gone
   page.on('requestfailed', request => errors.push('no answer: ' + request.url()));
@@ -30,6 +36,12 @@ test('the CV opens, as a replay and as a PDF', async ({ page, request }) => {
   await page.getByRole('link', { name: 'Watch my CV build' }).click();
   const cv = page.getByRole('dialog', { name: 'My CV' });
   await expect(cv.getByRole('status')).toHaveText('Done. That was a replay.', { timeout: 25_000 });
+});
+
+test('a visit is counted by GoatCounter, and Google is not asked', async ({ page }) => {
+  await page.goto('/');
+  await expect.poll(() => counted).toEqual(['/']);
+  await page.waitForTimeout(3500); // Google's script would be asked for within 3 s
 });
 
 test('the address without www leads here', async ({ request }) => {
