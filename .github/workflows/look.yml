@@ -1,0 +1,43 @@
+name: look
+
+# Opens the site as it is online: every morning, after each publish, and when I start it. A red run sends me a mail.
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_run:
+    workflows: [publish]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      # GitHub may give out the old files for ten minutes after a publish.
+      - if: github.event_name == 'workflow_run'
+        run: sleep 600
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # A second try after five minutes, so that a short hiccup of the network sends no mail.
+      - run: |
+          look() { npm ci && npx playwright install --with-deps chromium && npx playwright test --config live; }
+          look || (sleep 300 && look)
+
+  # GitHub switches a daily workflow off after 60 days without a change in the repo; this switches it on again.
+  stay-on:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/look.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
