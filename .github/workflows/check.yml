@@ -1,9 +1,7 @@
 name: check
 
-on:
-  pull_request:
-  push:
-    branches: [source]
+# On every push, to any branch.
+on: push
 
 permissions:
   contents: read

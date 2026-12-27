@@ -1,3 +1,4 @@
+/* Not used any more: the styles are in the page (src/card.css). It stays for a few days, for old pages that are still in a cache. */
 @font-face{font-family:Bricolage;src:url(fonts/bricolage.woff2) format("woff2");font-weight:400 700;font-display:block}
 @font-face{font-family:"Reenie Beanie";src:url(fonts/reenie-beanie.woff2) format("woff2");font-display:block}
 

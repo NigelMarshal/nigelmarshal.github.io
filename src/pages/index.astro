@@ -1,10 +1,12 @@
 ---
 import CardBack from '../components/CardBack.astro';
 import TypingCat from '../components/TypingCat.astro';
+import '../card.css';
 
 const title = 'Nigel Marshal | Frontend Engineer';
 const description = 'Senior frontend engineer at Indie Campers in Lisbon. Before that OLX in Dubai. Making websites since 2015.';
 const url = 'https://www.nigelmarshal.com/';
+const photo = url + 'img/photo.webp';
 
 // For search engines: whose site this is, and which profiles are his.
 const facts = {
@@ -19,7 +21,9 @@ const facts = {
       jobTitle: 'Senior Frontend Engineer',
       worksFor: { '@type': 'Organization', name: 'Indie Campers', url: 'https://indiecampers.com/' },
       sameAs: ['https://github.com/NigelMarshal', 'https://www.linkedin.com/in/nigelmarshal/'],
+      image: photo,
     },
+    { '@type': 'ProfilePage', '@id': url + '#page', url, isPartOf: { '@id': url + '#website' }, mainEntity: { '@id': url + '#me' }, primaryImageOfPage: photo },
   ],
 };
 ---
@@ -28,6 +32,7 @@ const facts = {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
@@ -43,7 +48,6 @@ const facts = {
     <link rel="icon" href="/favicon.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(facts)} />
-    <link rel="stylesheet" href="/card.css" />
   </head>
   <body>
     <main class="desk">
@@ -78,7 +82,7 @@ const facts = {
               <div class="sign" id="sign">
                 <div class="tag website">
                   <svg class="b" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0H0V100M50 0H100V100"/></svg>
-                  <div class="at"><a class="word swap" id="site" href="https://nigelmarshal.com/"><span class="ask u">website</span><span class="did" aria-hidden="true">here!</span></a></div>
+                  <div class="at"><a class="word swap" id="site" href="https://www.nigelmarshal.com/"><span class="ask u">website</span><span class="did" aria-hidden="true">here!</span></a></div>
                 </div>
                 <div class="tag me">
                   <svg class="b" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0H0V100M50 0H100V100"/></svg>

@@ -91,12 +91,45 @@ test('only the front page names its address for search engines', async ({ page }
 
 test('search engines and other sites read who I am, and find the icons', async ({ page, request }) => {
   await page.goto('/');
-  const [site, me] = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())['@graph'];
+  const [site, me, profile] = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())['@graph'];
   expect(site).toMatchObject({ '@type': 'WebSite', name: 'Nigel Marshal' });
   expect(me).toMatchObject({ '@type': 'Person', name: 'Nigel Marshal', worksFor: { name: 'Indie Campers' } });
+  expect(profile).toMatchObject({ '@type': 'ProfilePage', mainEntity: { '@id': me['@id'] }, primaryImageOfPage: me.image });
+  expect((await request.get(new URL(me.image).pathname)).headers()['content-type']).toBe('image/webp');
   const links = await page.locator('#front a').evaluateAll(all => all.map(a => a.href));
   expect(links, 'the same profiles as on the card').toEqual(expect.arrayContaining(me.sameAs));
   for (const icon of ['/favicon.ico', '/favicon.png', '/apple-touch-icon.png']) expect((await request.get(icon)).status(), icon).toBe(200);
+});
+
+test('search engines get a list of the addresses: the front page and the CV', async ({ page, request }) => {
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toContain('Sitemap: https://www.nigelmarshal.com/sitemap.xml');
+  const list = await (await request.get('/sitemap.xml')).text();
+  await page.goto('/');
+  const home = await page.locator('link[rel=canonical]').getAttribute('href');
+  const cv = await page.getByRole('link', { name: 'or the PDF' }).getAttribute('href');
+  expect([...list.matchAll(/<loc>(.*?)<\/loc>/g)].map(found => found[1])).toEqual([home, cv]);
+});
+
+test('the photo on the back comes after the first screen, or at once when the card is turned before that', async ({ page }) => {
+  const asked = [];
+  page.on('request', request => asked.push(new URL(request.url()).pathname));
+  let letGo;
+  const held = new Promise(done => (letGo = done));
+  await page.route('**/img/cut-small.webp', async route => { await held; await route.continue(); }); // the page is not done loading until this one is there
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await lineSays(page, 'nigelmarshal.com');
+  expect(asked).not.toContain('/img/photo.webp');
+  expect(asked).not.toContain('/img/laptop.webp');
+  const photo = page.locator('.print img');
+  const isThere = () => photo.evaluate(img => img.complete && img.naturalWidth > 0 && img.getClientRects().length > 0);
+  await push(page, [0.5, 0.05], [0.5, 0]);
+  await expect(page.locator('#card.turned')).toBeVisible();
+  await expect.poll(isThere).toBe(true);
+  await expect.poll(() => asked, 'the parts of the cat come with the turn').toContain('/img/laptop.webp');
+  letGo();
+  await page.goto('/');
+  await expect.poll(isThere, 'nobody turned the card').toBe(true);
 });
 
 test('a screen reader hears where the words lead, "turn over" last', async ({ page }) => {
@@ -289,15 +322,17 @@ test('the CV is slow: the button says so until it opens', async ({ page, context
   await expect(page.locator('#news')).toBeEmpty();
 });
 
-test('a browser that does not know :has() turns the card too', async ({ page, context }) => {
+test('a browser that does not know :has() or (width>=…) shows the desktop card and turns it too', async ({ page, context }) => {
   // It drops each rule with a word it does not know, as every browser does with this made-up one.
-  await context.route('**/card.css', async route => {
-    const css = await (await route.fetch()).text();
-    await route.fulfill({ contentType: 'text/css', body: css.replaceAll(':has(', ':made-up(') });
+  await context.route(url => url.pathname === '/', async route => {
+    const html = await (await route.fetch()).text();
+    await route.fulfill({ contentType: 'text/html', body: html.replaceAll(':has(', ':made-up(').replace(/\(width(?=[<>=])/g, '(made-up') });
   });
   await openCard(page);
+  expect((await page.locator('#hold').boundingBox()).width, 'not the card of a phone').toBeGreaterThan(800);
   await turnOver(page);
   await expect(page.locator('#back')).toBeVisible();
+  await expect(page.locator('.print img')).toBeVisible();
   await expect(page.locator('#front')).toBeHidden();
 });
 

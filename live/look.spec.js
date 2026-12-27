@@ -53,6 +53,6 @@ test('the address without www leads here', async ({ request }) => {
 });
 
 test('the files that no page asks for are there', async ({ request }) => {
-  // sw.js takes visitors of the old site to this one; share.png is the picture beside a shared link
-  for (const file of ['/sw.js', '/share.png']) expect((await request.get(file)).status(), file).toBe(200);
+  // sw.js takes visitors of the old site to this one; share.png is the picture beside a shared link; sitemap.xml is for search engines
+  for (const file of ['/sw.js', '/share.png', '/sitemap.xml']) expect((await request.get(file)).status(), file).toBe(200);
 });

@@ -34,7 +34,7 @@ const sweep=()=>still.matches||bands.forEach(b=>b.animate([{transform:'translate
 const turn=(dir=1,by,focus=true)=>{ // by: what turned it, for the counter
   if(focus)setAxis('y');turnedAt=performance.now(); // a click turns it sideways, a push the way it was pushed
   angle+=180*dir;
-  const back=card.classList.toggle('turned');
+  loadTheRest();const back=card.classList.toggle('turned');
   show(angle);if(back)window.track?.('card_turn',{by});
   if(!still.matches)card.animate({scale:[1,.93,1]},{duration:620,easing:'ease-in-out'});sweep(); // it leaves the desk while it turns
   if(focus)(back?$('turn-back'):opener).focus({preventScroll:true});
@@ -136,7 +136,10 @@ const press=()=>{
   setTimeout(press,(Math.random()<.1?230:any(60,140))/f);
 };
 cat.disabled=false;
+// The parts that move and the photo on the back are not on the first screen: they come after it, or with the first turn or click on the cat (.loaded in card.css).
+const loadTheRest=()=>document.documentElement.classList.add('loaded');document.readyState==='complete'?loadTheRest():addEventListener('load',loadTheRest);
 cat.onclick=()=>{
+  loadTheRest();
   until=performance.now()+2000;force=Math.min(3,force+1);cat.style.setProperty('--force',force);
   if(cat.classList.contains('typing'))return;
   window.track?.('cat_click');$('news').textContent='The cat is typing.';cat.classList.add('typing');

@@ -476,7 +476,7 @@ test('the CV is slow, does not answer or does not load', async ({ context }) => 
 
 test('the CV fails while the page itself still loads: counted all the same', async ({ context }) => {
   await saidYesBefore(context);
-  await context.route('**/img/photo.webp', () => {}); // never answers, so the page is never done
+  await context.route('**/img/cut-small.webp', () => {}); // never answers, so the page is never done
   await context.route(CV + 'cv-data.js', () => {});
   const page = await context.newPage();
   await page.goto(HOME, { waitUntil: 'domcontentloaded' });
