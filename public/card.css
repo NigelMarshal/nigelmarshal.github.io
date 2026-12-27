@@ -209,7 +209,7 @@ h1,h2,p{margin:0}
 .read .room{overflow-y:auto;overscroll-behavior:contain;transition:bottom .55s cubic-bezier(.3,.8,.3,1)}
 .room:focus-visible{outline-color:var(--pen-back)}
 .gap{height:100%}.read .gap{height:24px}
-.page{position:relative;width:calc(100% - 2*var(--gutter) - 24px);max-width:800px;aspect-ratio:595.276/841.89;margin:0 auto;background:#fff;box-shadow:0 0 0 1px rgb(52 38 20/.07),0 3px 26px rgb(52 38 20/.16)}
+.page{forced-color-adjust:none;position:relative;width:calc(100% - 2*var(--gutter) - 24px);max-width:800px;aspect-ratio:595.276/841.89;margin:0 auto;background:#fff;box-shadow:0 0 0 1px rgb(52 38 20/.07),0 3px 26px rgb(52 38 20/.16)} /* white in a high-contrast theme too: the CV is black letters without a ground of their own */
 .page img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .words{display:none;width:calc(100% - 48px);max-width:800px;margin:12px auto 40px}
 .read .words{display:block}

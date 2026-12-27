@@ -378,6 +378,20 @@ test.describe('without JavaScript', () => {
   });
 });
 
+test.describe('in a dark high-contrast theme', () => {
+  test.use({ colorScheme: 'dark', contextOptions: { forcedColors: 'active', reducedMotion: 'reduce' } });
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright shows such a theme only in Chromium');
+
+  test('the CV stays black on white', async ({ page }) => {
+    const background = selector => page.locator(selector).evaluate(element => getComputedStyle(element).backgroundColor);
+    await page.goto('/');
+    expect(await background('body'), 'the theme is on').toBe('rgb(0, 0, 0)');
+    await page.getByRole('link', { name: 'Watch my CV build' }).click();
+    await expect(page.locator('#page-img')).toBeVisible();
+    expect(await background('#page')).toBe('rgb(255, 255, 255)'); // the picture is black letters without a ground of its own
+  });
+});
+
 test.describe('with reduced motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
