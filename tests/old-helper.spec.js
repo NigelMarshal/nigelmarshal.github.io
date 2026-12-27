@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
+import { noMail } from './no-mail.js';
 
 const OTHER_CACHE = 'cache of another project';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -32,6 +33,7 @@ async function keepOldSite(playwright, browserName, testInfo) {
   const openBrowser = async () => {
     const browser = await playwright[browserName].launchPersistentContext(testInfo.outputPath('profile'));
     await browser.route(/google/, route => route.abort());
+    await noMail(browser);
     return browser;
   };
 

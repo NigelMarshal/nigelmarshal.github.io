@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { noMail } from '../tests/no-mail.js';
 
 let errors, counted;
 test.beforeEach(async ({ page }) => {
   errors = [];
   counted = []; // what GoatCounter would be told. It is answered here: this look is no visit, and a bad day over there is no fault of the site
+  await noMail(page);
   await page.route(/goatcounter\.com/, route => {
     counted.push(new URL(route.request().url()).searchParams.get('p'));
     return route.fulfill({ status: 200 });
