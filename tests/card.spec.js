@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { answerWithMadeUpCv, CV } from './made-up-cv.js';
+import { noMail } from './no-mail.js';
 
 let errors;
 test.beforeEach(async ({ page, context }) => {
@@ -9,6 +10,7 @@ test.beforeEach(async ({ page, context }) => {
   // GitHub and LinkedIn are answered here, nothing leaves this computer.
   await context.route(/github\.com|linkedin\.com/, route => route.fulfill({ contentType: 'text/html', body: 'there' }));
   await answerWithMadeUpCv(context);
+  await noMail(context);
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
