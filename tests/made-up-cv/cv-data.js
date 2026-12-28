@@ -31,7 +31,7 @@ window.cvData = {
     <h3>Jane Doe</h3>
     <p>Paints fences.</p>
     <h3>Skills</h3>
-    <ul><li>Brushes, ladders and paint</li><li>Fences of every height</li></ul>
+    <ul><li>Brushes, ladders and paint</li><li>Fences of every height</li><li>Paint · 2 + 1 coats – 100% dry</li></ul>
     <h3>Experience</h3>
     <p><b>Painter, </b><a href="https://example.com/">Fence Company</a><br><i>Somewhere, 2020</i></p>`,
 };

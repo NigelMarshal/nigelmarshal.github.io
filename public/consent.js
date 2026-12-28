@@ -28,8 +28,9 @@ const view=()=>{if(!viewed)viewed=tell({p:'/',r:document.referrer.split(/[?#]/)[
 const viewOnceSeen=()=>{if(!document.hidden)view()}; // opened in a tab behind another one, it is no visit until somebody looks at it
 document.addEventListener('visibilitychange',view); // now looked at, or left before the moment below: looked at until now
 const countClick=(name,network)=>{if(CLICKS.includes(name)){view();tell({p:network?name+'_'+network:name,e:true})}};
-const soon=what=>{const wait=()=>window.requestIdleCallback?requestIdleCallback(what,{timeout:3000}):setTimeout(what,800);document.readyState==='complete'?wait():addEventListener('load',wait)}; // after the page is there, when the browser has a moment
-soon(viewOnceSeen);
+const onceThere=what=>document.readyState==='complete'?what():addEventListener('load',what);
+const soon=what=>onceThere(()=>window.requestIdleCallback?requestIdleCallback(what,{timeout:3000}):setTimeout(what,800)); // after the page is there, when the browser has a moment
+onceThere(()=>setTimeout(viewOnceSeen,2000)); // the card has landed by then: the way to another server is not taken while it is still coming in
 
 /* Google Analytics. */
 let ready=false,asked=false; // the queue is set up; the script is asked for

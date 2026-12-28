@@ -100,6 +100,8 @@ test('GoatCounter, no answer: one page view, then the main clicks, by name only'
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(HOME + '?who=me', { referer: 'https://example.com/from?who=me' });
   const width = await page.evaluate(() => String(screen.width));
+  await page.waitForTimeout(700);
+  expect(toGoat(), 'not while the card may still be landing').toEqual([]);
   await expect.poll(toGoat).toEqual([{ p: '/', r: expect.stringMatching(/^https:\/\/example\.com\/(from)?$/), s: width, b: '153' }]);
   expect(asked.find(url => /goatcounter/.test(url.hostname)).href).toMatch(/^https:\/\/nigelmarshal\.goatcounter\.com\/count\?/);
 

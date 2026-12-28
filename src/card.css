@@ -1,9 +1,12 @@
-@font-face{font-family:Bricolage;src:url(/fonts/bricolage.woff2) format("woff2");font-weight:400 700;font-display:block}
-@font-face{font-family:"Reenie Beanie";src:url(/fonts/reenie-beanie.woff2) format("woff2");font-display:block}
+/* The letters of this site stand in the page itself (made by fonts/make.sh), so no text waits for a file. A letter that is not among them comes from the whole font: the "all" ones, asked for only then, and the text stays readable until it is there. */
+@font-face{font-family:Bricolage;src:url(./fonts/bricolage-part.woff2?inline) format("woff2");font-weight:400 700;font-display:block}
+@font-face{font-family:"Reenie Beanie";src:url(./fonts/reenie-beanie-part.woff2?inline) format("woff2");font-display:block}
+@font-face{font-family:"Bricolage all";src:url(/fonts/bricolage.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Reenie Beanie all";src:url(/fonts/reenie-beanie.woff2) format("woff2");font-display:swap}
 
 /* paper: the card. pen: the handwriting, everything in it can be tapped. mark: the marker over the letters you point at. */
 :root{
-  color-scheme:light;--hand:"Reenie Beanie",cursive;--gutter:12px;--pad:16px;
+  color-scheme:light;--text:Bricolage,"Bricolage all",system-ui,sans-serif;--hand:"Reenie Beanie","Reenie Beanie all",cursive;--gutter:12px;--pad:16px;
   --desk:#ebe3d5;--desk-lit:#f8f3ea;--r:26px;
   --paper:#14573f;--ink:#f8f6ea;--ink-soft:#e2eee4;--pen:#ffb199;--mark:#2f8463;--edge:#0d402d;--edge-low:#0a3324;
   --back:#fdfaf1;--on-back:#14402f;--pen-back:#bd3a17;--pop:#ff8763;--on-pop:#2b0f06;
@@ -14,7 +17,7 @@
 *{box-sizing:border-box}
 html{height:100%}
 body{margin:0;min-height:100%;background:radial-gradient(120% 90% at 22% 8%,var(--desk-lit),var(--desk) 70%) no-repeat var(--desk);
-  color:var(--ink);font:400 15px/1.45 Bricolage,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+  color:var(--ink);font:400 15px/1.45 var(--text);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
 a{color:inherit}button{font:inherit;color:inherit}
 h1,h2,p{margin:0}
 [hidden]{display:none!important}
@@ -69,7 +72,7 @@ h1,h2,p{margin:0}
    --is-site, --is-mail: the website and email brackets are dashed while the line is not what they say. */
 .sign{position:relative;grid-area:sign;--n:6.671;--all:9.111;--i:.1;--kb:1;--x:0;--nudge:0;--open:0;--is-site:1;--is-mail:0;
   --row:44px;--tick:7px;--leg:11px;--air:3px;--nest:4px;--out:3px;
-  width:calc(1em*var(--all));margin:0 auto;font:500 calc((100cqw - 2*var(--pad) - 8px)/var(--all))/1 Bricolage,system-ui,sans-serif;letter-spacing:.045em}
+  width:calc(1em*var(--all));margin:0 auto;font:500 calc((100cqw - 2*var(--pad) - 8px)/var(--all))/1 var(--text);letter-spacing:.045em}
 .tag{position:relative;height:calc(var(--row) + var(--tick))}
 .at{position:relative;display:flex;justify-content:center}
 .at::after{content:"";position:absolute;left:50%;top:100%;width:1.400px;height:var(--tick);margin-left:-.7px;background:var(--pen)}
@@ -147,7 +150,7 @@ h1,h2,p{margin:0}
 .loaded .busy .behind{background-image:url(/img/behind.webp)}.loaded .busy .laptop{background-image:url(/img/laptop.webp)}.loaded .busy .far{background-image:url(/img/paw-far.webp)}
 .loaded .busy .near{background-image:url(/img/paw-near.webp)}.busy .near{transform-origin:61.700% 70%}
 [data-up=near] .near{transform:rotate(calc(34deg + 4deg*var(--force)))}[data-up=far] .far{transform:translate(-3.200%,-8.800%)}
-.key{position:absolute;left:24%;top:46%;width:20px;height:20px;display:grid;place-items:center;font:700 12px/1 Bricolage,system-ui,sans-serif;color:var(--on-pop);background:var(--pop);border:2px solid #fff;border-radius:6px;pointer-events:none} .key::before{content:attr(data-key)} /* a sticker too: a key off his keyboard */
+.key{position:absolute;left:24%;top:46%;width:20px;height:20px;display:grid;place-items:center;font:700 12px/1 var(--text);color:var(--on-pop);background:var(--pop);border:2px solid #fff;border-radius:6px;pointer-events:none} .key::before{content:attr(data-key)} /* a sticker too: a key off his keyboard */
 .face,.says{isolation:isolate}.light{z-index:-1}
 
 /* The same cat on the back, near the line he types. On a phone he sits above the three logos. */
@@ -173,7 +176,7 @@ h1,h2,p{margin:0}
 .slip .plain{font-size:14px;white-space:nowrap}
 .slip:has(.watch:is(:focus-visible,:active)){transform:translateY(-9px)}
 .slip :focus-visible{outline-color:#15201b}
-.stamp{font:600 15px/1 Bricolage,system-ui,sans-serif;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--pop);color:var(--on-pop);cursor:pointer;white-space:nowrap}
+.stamp{font:600 15px/1 var(--text);display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--pop);color:var(--on-pop);cursor:pointer;white-space:nowrap}
 .plain{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;font-weight:500;cursor:pointer;text-decoration:underline 1px;text-underline-offset:4px;white-space:nowrap}
 .plain{background:linear-gradient(#ff876366,#ff876366) 0 60%/0 1.500em no-repeat;transition:background-size .3s}.plain:is(:hover,:focus-visible){background-size:100% 1.500em} /* the marker goes over it */
 .stamp{transition:transform .25s var(--spring),box-shadow .2s}.stamp:is(:hover,:focus-visible){transform:translateY(-2px);box-shadow:0 4px 0 #b9472a}.stamp:active{transform:translateY(1px);box-shadow:none}
@@ -225,7 +228,7 @@ h1,h2,p{margin:0}
 .deck pre div{will-change:transform}
 .bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;padding:10px 16px;background:var(--paper)}
 .bar p{flex:1 1 100%;font-size:14px;line-height:1.35;color:var(--ink-soft);padding:0 0 4px}
-.bar .plain{font:500 14px/1 Bricolage,system-ui,sans-serif}.bar .stamp{font-size:14px;padding:0 13px;margin-left:auto}
+.bar .plain{font:500 14px/1 var(--text)}.bar .stamp{font-size:14px;padding:0 13px;margin-left:auto}
 .cv:not(.read) .bar :is(#close-cv,#pdf),.read #skip{display:none}
 .read pre{flex:0 0 0}
 .deck :focus-visible{outline-color:var(--ink)}

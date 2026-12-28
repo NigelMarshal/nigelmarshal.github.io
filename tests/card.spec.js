@@ -132,6 +132,36 @@ test('the photo on the back comes after the first screen, or at once when the ca
   await expect.poll(isThere, 'nobody turned the card').toBe(true);
 });
 
+test('every letter is in the page: no font file is asked for', async ({ page }) => {
+  const fonts = [];
+  page.on('request', request => request.url().includes('.woff2') && !request.url().startsWith('data:') && fonts.push(request.url()));
+  await openCard(page);
+  expect(await page.evaluate(() => document.fonts.check('500 15px Bricolage') && document.fonts.check('27px "Reenie Beanie"'))).toBe(true);
+  await page.getByRole('button', { name: 'cookies?' }).click();
+  await page.getByRole('button', { name: 'what exactly?' }).click();
+  await page.getByRole('button', { name: 'no', exact: true }).click(); // now the paper says the date of the answer
+  await turnOver(page);
+  await page.getByRole('button', { name: 'not me' }).click();
+  await back(page).click();
+  await settle(page);
+  await page.getByRole('link', { name: 'Watch my CV build' }).click();
+  await page.getByText('Read it as text').click();
+  await expect(page.getByText('100% dry')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the keys of the cat stand still
+  await page.goto('/');
+  for (const key of ['k', '{']) {
+    await page.locator('#cat').click();
+    await expect(page.locator(`.key[data-key="${key}"]`)).toBeVisible();
+    await expect(page.locator('.key')).toHaveCount(0);
+  }
+  await page.goto('/404.html');
+  await page.waitForLoadState('load');
+  expect(fonts, 'letters missing in src/fonts/make.sh').toEqual([]);
+  await page.goto('/');
+  await page.locator('.role').evaluate(role => (role.textContent = 'é')); // a letter that is not in the page
+  await expect.poll(() => fonts.length, 'the whole font comes for it').toBe(1);
+});
+
 test('a screen reader hears where the words lead, "turn over" last', async ({ page }) => {
   await openCard(page);
   await expect(page.getByRole('link', { name: 'me (turns the card over)', exact: true })).toBeVisible();
